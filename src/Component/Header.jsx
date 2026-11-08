@@ -3,7 +3,7 @@ import { Link, useNavigate, useLocation } from "react-router"
 import { useBasket } from "../Context/BasketContext"
 import { useProduct } from "../Context/DataContext"
 import { useWishlist } from "../Context/WishlistContext"
-import { Heart, Menu, ChevronDown, ChevronRight, ChevronLeft, Globe, X, User } from "lucide-react"
+import { Heart, Menu, ChevronDown, ChevronRight, ChevronLeft, Globe, X, User, Coins, TrendingUp, Sparkles, Gift, Eye, EyeOff } from "lucide-react"
 import { PiMagnifyingGlass } from "react-icons/pi"
 import useScrollLock from "../hooks/useScrollLock"
 import CartDrawer from "./Cart/CartDrawer"
@@ -42,6 +42,9 @@ export default function Header() {
   const [isHoverDropdownOpen, setIsHoverDropdownOpen] = useState(false)
   const [cartTimeout, setCartTimeout] = useState(null)
   const [menuStack, setMenuStack] = useState([{ title: "Menu", items: mobileMenuData }])
+  const [isAccountOpen, setIsAccountOpen] = useState(false)
+  const [mobileAuthView, setMobileAuthView] = useState("create") // "create" | "login" | null
+  const [showPassword, setShowPassword] = useState(false)
 
   
   useEffect(() => {
@@ -71,6 +74,7 @@ export default function Header() {
   
   useScrollLock(basketOpen)
   useScrollLock(isMobileMenuOpen)
+  useScrollLock(isAccountOpen)
 
 
   
@@ -118,6 +122,8 @@ export default function Header() {
   const toggleMobileMenu = () => {
     if (!isMobileMenuOpen) {
       setMenuStack([{ title: "Menu", items: mobileMenuData }])
+      setMobileAuthView("create")
+      setShowPassword(false)
     }
     setIsMobileMenuOpen(!isMobileMenuOpen)
   }
@@ -350,7 +356,9 @@ export default function Header() {
             </Link>
 
             <div className="flex gap-4 items-center">
-              <User size={25} strokeWidth={1} color="#340c0c" />
+              <button onClick={() => setIsAccountOpen(true)} className="cursor-pointer" aria-label="Account">
+                <User size={25} strokeWidth={1} color="#340c0c" />
+              </button>
               <Link to="/wishlist" className="relative">
                 <Heart size={25} strokeWidth={1} color="#340c0c" />
                 {wishlist.length > 0 && (
@@ -418,13 +426,108 @@ export default function Header() {
                             {level === 0 && (
                               <div className="bg-[#6e1e2d] px-4 py-3 flex justify-between items-center text-white shrink-0">
                                 <div className="text-[12px] font-sans">
-                                  <Link to="/login" onClick={toggleMobileMenu} className="font-bold hover:underline">Log in</Link>
+                                  <button
+                                    onClick={() => { setMobileAuthView("login"); setShowPassword(false) }}
+                                    className={`hover:underline cursor-pointer ${mobileAuthView === "login" ? "font-bold" : ""}`}
+                                  >
+                                    Log in
+                                  </button>
                                   <span className="mx-1">|</span>
-                                  <Link to="/register" onClick={toggleMobileMenu} className="hover:underline">Create account</Link>
+                                  <button
+                                    onClick={() => setMobileAuthView("create")}
+                                    className={`hover:underline cursor-pointer ${mobileAuthView === "create" ? "font-bold underline" : ""}`}
+                                  >
+                                    Create account
+                                  </button>
                                 </div>
                                 <div className="text-[12px] flex items-center gap-1 cursor-pointer">
                                   English <ChevronDown size={14} />
                                 </div>
+                              </div>
+                            )}
+
+                            {/* Mobile Auth Forms */}
+                            {level === 0 && mobileAuthView === "create" && (
+                              <div className="px-6 py-6 shrink-0">
+                                <h3 className="font-helveticaN font-bold text-[20px] text-[#340c0c] uppercase leading-tight">
+                                  CREATE AN ACCOUNT
+                                </h3>
+                                <p className="text-[#6e1e2d] font-bold text-[13px] uppercase mt-1 mb-5 tracking-wide">
+                                  AND JOIN CHARLOTTE'S LOYALTY PROGRAMME
+                                </p>
+                                <div className="flex flex-col gap-3 mb-6">
+                                  <div className="flex items-start gap-2.5">
+                                    <span className="text-[#340c0c] mt-0.5 text-sm">♦</span>
+                                    <span className="text-[13px] text-[#340c0c] leading-relaxed">
+                                      Shop Charlotte's beauty icons to unlock<br />MAGIC REWARDS + BENEFITS
+                                    </span>
+                                  </div>
+                                  <div className="flex items-start gap-2.5">
+                                    <span className="text-[#340c0c] mt-0.5 text-sm">♦</span>
+                                    <span className="text-[13px] text-[#340c0c]">Fast-track your checkout!</span>
+                                  </div>
+                                  <div className="flex items-start gap-2.5">
+                                    <span className="text-[#340c0c] mt-0.5 text-sm">♦</span>
+                                    <span className="text-[13px] text-[#340c0c]">Manage and track your orders</span>
+                                  </div>
+                                </div>
+                                <button className="w-full bg-[#340c0c] text-white py-3.5 uppercase text-[12px] font-bold tracking-[0.15em] hover:bg-[#1a080a] transition-colors">
+                                  CREATE ACCOUNT
+                                </button>
+                                <button
+                                  onClick={() => setMobileAuthView(null)}
+                                  className="w-full text-center text-[13px] text-[#340c0c] underline mt-3 py-2 cursor-pointer hover:text-[#6e1e2d]"
+                                >
+                                  Not now
+                                </button>
+                              </div>
+                            )}
+
+                            {level === 0 && mobileAuthView === "login" && (
+                              <div className="px-6 py-6 shrink-0">
+                                <div className="mb-4">
+                                  <div className="flex items-baseline justify-between mb-2">
+                                    <label className="text-[13px] font-bold text-[#340c0c]">
+                                      Email address <span className="font-normal text-[#856d6d]">(required)</span>
+                                    </label>
+                                  </div>
+                                  <input
+                                    type="email"
+                                    className="w-full border border-[#d6cece] px-3 py-3 text-[14px] text-[#340c0c] outline-none focus:border-[#340c0c] transition-colors rounded-none bg-white"
+                                  />
+                                </div>
+                                <div className="mb-5">
+                                  <div className="flex items-baseline justify-between mb-2">
+                                    <label className="text-[13px] font-bold text-[#340c0c]">
+                                      Password <span className="font-normal text-[#856d6d]">(required)</span>
+                                    </label>
+                                    <button className="text-[12px] text-[#340c0c] underline cursor-pointer hover:text-[#6e1e2d]">
+                                      Forgot Password?
+                                    </button>
+                                  </div>
+                                  <div className="relative">
+                                    <input
+                                      type={showPassword ? "text" : "password"}
+                                      className="w-full border border-[#d6cece] px-3 py-3 pr-10 text-[14px] text-[#340c0c] outline-none focus:border-[#340c0c] transition-colors rounded-none bg-white"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => setShowPassword(!showPassword)}
+                                      className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-[#856d6d] hover:text-[#340c0c]"
+                                    >
+                                      {showPassword ? <EyeOff size={18} strokeWidth={1.5} /> : <Eye size={18} strokeWidth={1.5} />}
+                                    </button>
+                                  </div>
+                                </div>
+                                <button className="w-full bg-[#c5b9b0] hover:bg-[#b0a49b] text-white py-3.5 uppercase text-[12px] font-bold tracking-[0.15em] transition-colors">
+                                  LOG IN
+                                </button>
+                                <button
+                                  onClick={() => setMobileAuthView(null)}
+                                  className="w-full text-center text-[13px] text-[#340c0c] underline mt-3 py-2 cursor-pointer hover:text-[#6e1e2d]"
+                                >
+                                  Not now
+                                </button>
                               </div>
                             )}
                             {level > 0 && (
@@ -547,7 +650,9 @@ export default function Header() {
             </div>
 
             <div className="flex items-center justify-end gap-4 flex-1">
-              <User size={24} strokeWidth={1.5} color="#340c0c" />
+              <button onClick={() => setIsAccountOpen(true)} className="cursor-pointer" aria-label="Account">
+                <User size={24} strokeWidth={1.5} color="#340c0c" />
+              </button>
               <Link to="/basket" className="flex items-center relative cursor-pointer">
                 <img src="/assets/img/BasketIcon.svg" className="w-[24px]" alt="Basket" />
                 {basket.length > 0 && (
@@ -693,6 +798,82 @@ export default function Header() {
             onMouseLeave={handleCartLeave}
           >
             {renderCartDropdownContent()}
+          </div>
+        </div>
+      </div>
+
+      {/* Account Sidebar */}
+      {isAccountOpen && (
+        <div className="fixed inset-0 z-[500]" onClick={() => setIsAccountOpen(false)}>
+          <div className="absolute inset-0 bg-black/30 transition-opacity duration-300" />
+        </div>
+      )}
+      <div
+        className={`fixed top-0 right-0 h-full w-full max-w-[420px] bg-white z-[501] shadow-[-4px_0_30px_rgba(0,0,0,0.15)] transform transition-transform duration-400 ease-in-out ${isAccountOpen ? "translate-x-0" : "translate-x-full"}`}
+      >
+        <div className="flex flex-col h-full">
+          {/* Close Button */}
+          <div className="flex justify-end p-5">
+            <button onClick={() => setIsAccountOpen(false)} className="cursor-pointer hover:opacity-70 transition-opacity" aria-label="Close">
+              <X size={24} strokeWidth={1.5} color="#340c0c" />
+            </button>
+          </div>
+
+          {/* Content */}
+          <div className="flex-1 overflow-y-auto px-8 pb-8 custom-scrollbar">
+            <h2 className="font-serif text-[26px] text-[#340c0c] leading-tight mb-2">
+              Join Charlotte's Darlings!
+            </h2>
+            <p className="text-[13px] text-[#555] leading-relaxed mb-6">
+              Log in or create an account to unlock magic rewards and earn Loyalty Coins to spend on exclusive Tilbury treats!
+            </p>
+
+            {/* Email Input */}
+            <div className="mb-5">
+              <label className="block text-[12px] font-bold text-[#340c0c] mb-2 uppercase tracking-wide">
+                Email address <span className="font-normal text-[#856d6d]">(required)</span>
+              </label>
+              <input
+                type="email"
+                placeholder=""
+                className="w-full border border-[#d6cece] px-4 py-3 text-[14px] text-[#340c0c] outline-none focus:border-[#340c0c] transition-colors rounded-none bg-white"
+              />
+            </div>
+
+            {/* Continue Button */}
+            <button className="w-full bg-[#c5b9b0] hover:bg-[#b0a49b] text-white py-3.5 text-[13px] font-bold uppercase tracking-[0.15em] transition-colors">
+              CONTINUE
+            </button>
+
+            {/* Benefits Section */}
+            <div className="mt-10">
+              <h3 className="font-bold text-[15px] text-[#340c0c] uppercase tracking-wider mb-5">
+                YOUR MAGIC BENEFITS AWAIT
+              </h3>
+              <div className="flex flex-col gap-4">
+                <div className="flex items-start gap-3">
+                  <Coins size={20} strokeWidth={1.5} className="text-[#340c0c] shrink-0 mt-0.5" />
+                  <span className="text-[13px] text-[#555] leading-relaxed">Earn Loyalty Coins for Tilbury treats</span>
+                </div>
+                <div className="flex items-start gap-3">
+                  <TrendingUp size={20} strokeWidth={1.5} className="text-[#340c0c] shrink-0 mt-0.5" />
+                  <span className="text-[13px] text-[#555] leading-relaxed">Move up the Loyalty Levels as you shop</span>
+                </div>
+                <div className="flex items-start gap-3">
+                  <Sparkles size={20} strokeWidth={1.5} className="text-[#340c0c] shrink-0 mt-0.5" />
+                  <span className="text-[13px] text-[#555] leading-relaxed">Access your Beauty Profile</span>
+                </div>
+                <div className="flex items-start gap-3">
+                  <Gift size={20} strokeWidth={1.5} className="text-[#340c0c] shrink-0 mt-0.5" />
+                  <span className="text-[13px] text-[#555] leading-relaxed">Enjoy a personalized shopping experience</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Privacy Notice */}
+            <p className="text-[11px] text-[#999] leading-relaxed mt-8">
+              This site is protected by reCAPTCHA and the Google Privacy Policy and Google Terms of Service apply.
+            </p>
           </div>
         </div>
       </div>
