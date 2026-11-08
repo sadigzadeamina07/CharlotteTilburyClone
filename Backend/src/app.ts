@@ -1,7 +1,12 @@
 import express from "express";
 import { errorHandler, notFound } from "./middleware/error-handler.js";
-
+import { env } from "./config/env.js";
+import helmet from "helmet"
+import cors from "cors"
+import Authrouter from "./routes/auth.routes.js";
 export const app = express()
+app.use(helmet())
+app.use(cors({origin:env.CLIENT_URL}))
 app.use(express.json())
 app.get("/health", async (_req, res) => {
     try {
@@ -11,5 +16,6 @@ app.get("/health", async (_req, res) => {
         res.status(503).json({ status: "error", db: "down" })
     }
 })
+app.use("/auth",Authrouter)
 app.use(notFound)
 app.use(errorHandler)
