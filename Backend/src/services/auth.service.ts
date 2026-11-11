@@ -1,7 +1,7 @@
 import bcrypt from "bcrypt"
 import { prisma } from "../lib/prisma.js"
 import { AppError } from "../errors/app-error.js"
-import type { LoginInput, RegisterInput } from "../schemas/auth.schema.js"
+import type {  changePasswordInput, LoginInput, RegisterInput, UpdateMeInput } from "../schemas/auth.schema.js"
 import { input } from "zod"
 import { signToken } from "../lib/jwt.js"
 export const register = async (input: RegisterInput) => {
@@ -47,4 +47,25 @@ export const  getMe= async (userId:number)=>{
 
     }
     return user
+}
+export const updateMe=async (userId:number, input:UpdateMeInput)=>{
+return prisma.user.update({
+    where :{id:userId},
+    data:input,
+    select :{id:true,email:true,firstName:true,lastName:true,role:true}
+})
+}
+export const ChangePassword=async (userId:number, input:changePasswordInput)=>{
+const user= await prisma.user.findUnique({where :{id:userId}})
+if(!user || !(await bcrypt.compare(input.currentPassword ,user.passwordHash))){
+    throw new AppError(401,"INVALID_CREDENTIAL","Current passwordd is incorrect")
+}
+const passwordHash=await bcrypt.hash(input.newPassword,10)
+await prisma.user.update({
+    where:
+    {
+        id:userId
+    },
+    data:{passwordHash}
+})
 }

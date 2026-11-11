@@ -12,3 +12,12 @@ import type { Request,Response } from "express";
    const user=await authService.getMe(req.user!.userId)
    res.json({data:user})
  }
+ export const updateMe=async (req:Request,res:Response)=>{
+   const user=await authService.updateMe(req.user!.userId ,req.body)
+   res.json({data:user})
+ }
+ export const changePassword=async (req:Request,res:Response)=>{
+  await authService.ChangePassword(req.user!.userId,req.body)
+  res.status(204).send()
+
+ }
