@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import request from "supertest";
 import { app } from "../../src/app.js";
 import { prisma } from "../../src/lib/prisma.js";
+import { email } from "zod";
 
 describe("POST /auth/register", () => {
     beforeEach(async () => {
@@ -78,6 +79,7 @@ describe("auth login and me", () => {
                 password: user.password,
 
             })
+
         const token = login.body.data.token
         const res = await request(app)
             .get("/auth/me")
@@ -85,4 +87,52 @@ describe("auth login and me", () => {
         expect(res.status).toBe(200)
         expect(res.body.data.email).toBe(user.email)
     })
+
 })
+    describe("auth update and change password",  () => {
+        
+        const user = {
+            email: "update@test.com",
+            firstName: "Amina",
+            lastName: "Test",
+            password: "String#Pass123"
+        }
+        let token: string
+        beforeEach(async () => {
+            await prisma.user.deleteMany();
+            await request(app).post("/auth/register").send(user)
+            const login = await request(app)
+                .post("/auth/login")
+                .send({ email: user.email, password: user.password })
+            token = login.body.data.token
+        })
+        it("updates the first name with Patch /auth/me", async () => {
+            const res = await request(app)
+                .patch("/auth/me")
+                .set("Authorization", `Bearer ${token}`)
+                .send({ firstName: "Aminaa" })
+            expect(res.status).toBe(200)
+            expect(res.body.data.firstName).toBe("Aminaa")
+        })
+        it("changes the password and allows login with the new one", async () => {
+            const change = await request(app)
+                .post("/auth/change-password")
+                .set("Authorization", `Bearer ${token}`)
+                .send({ currentPassword: user.password, newPassword: "NewStrong#456" })
+            const login = await request(app)
+                .post("/auth/login")
+                .send({ email: user.email, password: "NewString#456" })
+            expect(change.status).toBe(204)
+        })
+        it("returns 401 when the current password is wrong", async () => {
+            const res = await request(app)
+                .post("/auth/change-password")
+                .set("Authorization", `Bearer ${token}`)
+                .send({ currentPassword: "Wrong#Pass999", newPassword: "NewStrong#456" })
+            expect(res.status).toBe(401)
+        
+        })
+
+
+
+    })

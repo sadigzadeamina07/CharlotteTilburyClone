@@ -4,6 +4,7 @@ import { env } from "./config/env.js";
 import helmet from "helmet"
 import cors from "cors"
 import Authrouter from "./routes/auth.routes.js";
+import {prisma } from "./lib/prisma.js"
 export const app = express()
 app.use(helmet())
 app.use(cors({origin:env.CLIENT_URL}))
@@ -14,6 +15,15 @@ app.get("/health", async (_req, res) => {
     }
     catch {
         res.status(503).json({ status: "error", db: "down" })
+    }
+})
+app.get("/health",async (_req,res)=>{
+    try{
+        await prisma.$queryRaw`SELECT1`
+        res.json({status:"ok",db:"ok"})
+    }
+    catch{
+        res.status(503).json({status:"error",db:"down"})
     }
 })
 app.use("/auth",Authrouter)
