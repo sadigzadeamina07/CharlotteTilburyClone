@@ -3,6 +3,7 @@ import { errorHandler, notFound } from "./middleware/error-handler.js";
 import { env } from "./config/env.js";
 import helmet from "helmet"
 import cors from "cors"
+import categoryRoutes from "./routes/category.routes.js"
 import Authrouter from "./routes/auth.routes.js";
 import {prisma } from "./lib/prisma.js"
 export const app = express()
@@ -26,6 +27,7 @@ app.get("/health",async (_req,res)=>{
         res.status(503).json({status:"error",db:"down"})
     }
 })
+app.use("/categories",categoryRoutes)
 app.use("/auth",Authrouter)
 app.use(notFound)
 app.use(errorHandler)
