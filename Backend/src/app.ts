@@ -3,6 +3,7 @@ import { errorHandler, notFound } from "./middleware/error-handler.js";
 import { env } from "./config/env.js";
 import helmet from "helmet"
 import cors from "cors"
+import productRoutes from "./routes/product.routes.js"
 import categoryRoutes from "./routes/category.routes.js"
 import Authrouter from "./routes/auth.routes.js";
 import {prisma } from "./lib/prisma.js"
@@ -29,5 +30,6 @@ app.get("/health",async (_req,res)=>{
 })
 app.use("/categories",categoryRoutes)
 app.use("/auth",Authrouter)
+app.use("/products",productRoutes)
 app.use(notFound)
 app.use(errorHandler)

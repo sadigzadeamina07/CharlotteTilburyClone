@@ -29,3 +29,5 @@ CREATE INDEX "Product_categoryId_idx" ON "Product"("categoryId");
 
 -- AddForeignKey
 ALTER TABLE "Product" ADD CONSTRAINT "Product_categoryId_fkey" FOREIGN KEY ("categoryId") REFERENCES "Category"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Product" ADD CONSTRAINT "stock_checker" CHECK ("stock">=0);
+ALTER TABLE "Product" ADD CONSTRAINT "price_checker" CHECK ("price" >=0);

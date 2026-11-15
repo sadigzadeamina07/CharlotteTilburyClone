@@ -5,7 +5,7 @@ export const createProductSchema=z.object({
     description:z.string().optional(),
     price:z.number().int().nonnegative(),
     stock:z.number().int().nonnegative().default(0),
-    imageUrl:z.url().optional(),
+ 
     categoryId:z.number().int().positive(),
 })
 export const listProductQuerySchema = z
