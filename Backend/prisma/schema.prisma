@@ -25,23 +25,55 @@ model User {
     role                Role      @default(USER)
     createdAt           DateTime  @default(now())
 
+    cartItems    CartItem[]
+    wishlistItem WishlistItem[]
+}
 
+model Category {
+    id        Int       @id @default(autoincrement())
+    name      String    @unique
+    products  Product[]
+    createdAt DateTime  @default(now())
 }
-model Category{
-    id Int @id @default(autoincrement())
-    name String @unique
-    products Product[]
-    createdAt DateTime @default(now())
+
+model Product {
+    id            Int            @id @default(autoincrement())
+    name          String
+    description   String
+    price         Int
+    stock         Int
+    categoryId    Int
+    category      Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+    createdAt     DateTime       @default(now())
+    updatedAt     DateTime       @updatedAt
+    cartItems     CartItem[]
+    wishlistItems WishlistItem[]
+
+    @@index([categoryId])
 }
-model Product{
-    id Int @id @default(autoincrement())
-    name String
-    description String
-    price Int
-    stock Int
-    categoryId Int
-    category Category @relation(fields: [categoryId],references: [id],onDelete:Restrict)
+
+model CartItem {
+    id        Int      @id @default(autoincrement())
+    userId    Int
+    productId Int
+    quantity  Int
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
-    @@index([categoryId])
+    user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+    products  Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+    @@unique([userId, productId])
+    @@index([productId])
+}
+
+model WishlistItem {
+    id        Int      @id @default(autoincrement())
+    userId    Int
+    productId Int
+    createdAt DateTime @default(now())
+    user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+    product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+    @@unique([userId, productId])
+    @@index([productId])
 }
