@@ -7,6 +7,7 @@ import productRoutes from "./routes/product.routes.js"
 import categoryRoutes from "./routes/category.routes.js"
 import Authrouter from "./routes/auth.routes.js";
 import {prisma } from "./lib/prisma.js"
+import cartRouter from "./routes/cart.routes.js"
 export const app = express()
 app.use(helmet())
 app.use(cors({origin:env.CLIENT_URL}))
@@ -31,5 +32,6 @@ app.get("/health",async (_req,res)=>{
 app.use("/categories",categoryRoutes)
 app.use("/auth",Authrouter)
 app.use("/products",productRoutes)
+app.use("/cart",cartRouter)
 app.use(notFound)
 app.use(errorHandler)
