@@ -53,8 +53,8 @@ const res=await request(app)
         const resA=await request(app).get("/wishlist").set("Authorization",`Bearer ${tokenA} `)
    
         const resB=await request(app).get("/wishlist").set("Authorization",`Bearer ${tokenB} `)
-   expect(resA.status).toBe(404)
-   expect(await prisma.wishlistItem.count()).toBe(1)
+   expect(resA.body.data).toHaveLength(1)
+   expect(resB.body.data).toHaveLength(0)
     })
     it("returns 404 when deleting another user's wishlist item", async ()=>{
         const added=await request(app)
