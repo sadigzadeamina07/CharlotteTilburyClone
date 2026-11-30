@@ -6,5 +6,8 @@ import { createProductSchema } from "../schemas/product.schema.js";
 import * as productController from "../controllers/product.controller.js"
 const  router=Router()
 router.get("/",productController.list)
+router.get("/:id",productController.getById)
 router.post("/",auth,requireRole("ADMIN"),validate(createProductSchema),productController.create)
+router.delete("/:id",auth,requireRole("ADMIN"),productController.remove)
+router.patch("/:id",productController.update)
 export default router

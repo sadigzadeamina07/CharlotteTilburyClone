@@ -48,7 +48,7 @@ model Product {
     updatedAt     DateTime       @updatedAt
     cartItems     CartItem[]
     wishlistItems WishlistItem[]
-
+isActive Boolean @default(true)
     @@index([categoryId])
 }
 

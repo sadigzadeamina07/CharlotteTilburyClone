@@ -10,6 +10,7 @@ export const createProductSchema=z.object({
 })
 export const listProductQuerySchema = z
     .object({
+
         search: z.string().trim().min(1, { error: "search bos ola bilmez" }).max(100).optional(),
         categoryId: z.coerce.number({ error: "categoryId reqem olmaidir" }).int().positive().optional(),
         minPrice: z.coerce.number({ error: "minPrice reqem olmalidir" }).int().nonnegative().optional(),
@@ -28,5 +29,11 @@ export const listProductQuerySchema = z
         error:"minPrice maxPricedan boyuk olaa bilmez",
         path:["minPrice"]
     }) 
+export const updateProductSchema=createProductSchema
+.partial()
+.refine((data)=>Object.keys(data).length>0,{
+    error:"En azi bir sahe gondermelidi",
+})
+export type UpdateProductInput=z.infer<typeof updateProductSchema>
 export type CreateProductInput=z.infer<typeof createProductSchema>
 export type ListProductQuery=z.infer<typeof listProductQuerySchema>

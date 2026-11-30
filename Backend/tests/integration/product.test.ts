@@ -70,4 +70,29 @@ describe("products", () => {
         const res=await request(app).get("/products?minPrice=5000&maxPrice=1000")
         expect(res.status).toBe(400)
     })
+    it("deaktiv məhsul siyahıda görünmür", async () => {
+  const category = await prisma.category.create({ data: { name: "Eyes" } });
+  await prisma.product.create({
+    data: { name: "Active", description: "x", price: 1000, stock: 1, categoryId: category.id },
+  });
+  await prisma.product.create({
+    data: { name: "Hidden", description: "x", price: 1000, stock: 1, categoryId: category.id, isActive: false },
+  });
+
+  const res = await request(app).get("/products");
+
+  expect(res.body.total).toBe(1);
+  expect(res.body.data[0].name).toBe("Active");
+});
+
+it("deaktiv məhsul 404 verir", async () => {
+  const category = await prisma.category.create({ data: { name: "Face" } });
+  const product = await prisma.product.create({
+    data: { name: "Hidden", description: "x", price: 1000, stock: 1, categoryId: category.id, isActive: false },
+  });
+
+  const res = await request(app).get(`/products/${product.id}`);
+
+  expect(res.status).toBe(404);
+});
 })
