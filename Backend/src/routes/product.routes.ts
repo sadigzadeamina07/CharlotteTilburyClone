@@ -10,4 +10,5 @@ router.get("/:id",productController.getById)
 router.post("/",auth,requireRole("ADMIN"),validate(createProductSchema),productController.create)
 router.delete("/:id",auth,requireRole("ADMIN"),productController.remove)
 router.patch("/:id",productController.update)
+
 export default router

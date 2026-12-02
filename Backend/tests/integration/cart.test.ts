@@ -144,7 +144,7 @@ describe("GET /product/:id",()=>{
  })
    const res=await request(app).get(`/products/${productId}`)
 expect(res.status).toBe(200)
-expect(res.body.data.name).toBe("Lipstick")
+expect(res.body.data.name).toBe("Glow Cream")
   })
 
   it("olmayan məhsul 404 verir", async () => {

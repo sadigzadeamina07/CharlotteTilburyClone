@@ -7,5 +7,8 @@ const router=Router()
 router.post("/",auth,validate(addToCartSchema),cartController.add)
 router.get("/",auth,cartController.list)
 router.patch("/:id",auth,validate(updateCartSchema),cartController.updateItem)
+
 router.delete("/:id",auth,cartController.remove)
+
+
 export default router
