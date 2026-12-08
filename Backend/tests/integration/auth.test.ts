@@ -1,12 +1,11 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import request from "supertest";
 import { app } from "../../src/app.js";
-import { prisma } from "../../src/lib/prisma.js";
-import { email } from "zod";
+import { resetDb } from "../helpers/reset-db.js";
 
 describe("POST /auth/register", () => {
     beforeEach(async () => {
-        await prisma.user.deleteMany()
+        await resetDb()
     })
     it("creates a user and returns 201", async () => {
         const res = (await request(app).post("/auth/register").send({
@@ -50,7 +49,7 @@ describe("auth login and me", () => {
         password: "Strong#Pass123",
     }
     beforeEach(async () => {
-        await prisma.user.deleteMany()
+        await resetDb()
         await request(app).post("/auth/register").send(user)
     })
     it("logs in and returns  a token", async () => {
@@ -99,7 +98,7 @@ describe("auth login and me", () => {
         }
         let token: string
         beforeEach(async () => {
-            await prisma.user.deleteMany();
+            await resetDb();
             await request(app).post("/auth/register").send(user)
             const login = await request(app)
                 .post("/auth/login")
