@@ -6,6 +6,8 @@ import { FaHeart, FaRegHeart } from "react-icons/fa"
 import { useBasket } from "../Context/BasketContext"
 import { useWishlist } from "../Context/WishlistContext"
 import { useProduct } from "../Context/DataContext"
+import { useAuth } from "../Context/AuthContext"
+import { api, getApiErrorMessage } from "../api/client"
 
 function BasketDetail() {
   useEffect(() => {
@@ -15,14 +17,90 @@ function BasketDetail() {
     basket,
     updateQuantity,
     removeFromBasket,
+    clearBasket,
     totalPrice,
     totalItems,
     FREE_SHIPPING_THRESHOLD_GBP,
   } = useBasket()
   const { toggleWishlist, isInWishlist } = useWishlist()
-  const { formatPrice, selectedCountry, convertPrice } = useProduct()
+  const { formatPrice, selectedCountry, convertPrice, refreshProducts } = useProduct()
+  const { user, isAuthenticated, setIsAccountOpen } = useAuth()
   const [promoOpen, setPromoOpen] = useState(false)
   const [giftOpen, setGiftOpen] = useState(false)
+  const [checkoutOpen, setCheckoutOpen] = useState(false)
+  const [checkoutSubmitting, setCheckoutSubmitting] = useState(false)
+  const [checkoutError, setCheckoutError] = useState("")
+  const [createdOrder, setCreatedOrder] = useState(null)
+  const [shippingAddress, setShippingAddress] = useState({
+    fullName: "",
+    line1: "",
+    line2: "",
+    city: "",
+    postalCode: "",
+    country: "",
+  })
+
+  useEffect(() => {
+    setShippingAddress((prev) => ({
+      ...prev,
+      fullName:
+        prev.fullName ||
+        (user ? `${user.firstName || ""} ${user.lastName || ""}`.trim() : ""),
+      country: prev.country || selectedCountry?.name || "United Kingdom",
+    }))
+  }, [user, selectedCountry])
+
+  const handleOpenCheckout = () => {
+    setCheckoutError("")
+    setCreatedOrder(null)
+    if (!isAuthenticated) {
+      setIsAccountOpen(true)
+      return
+    }
+    setCheckoutOpen(true)
+  }
+
+  const handlePlaceOrder = async (e) => {
+    e.preventDefault()
+    setCheckoutError("")
+    setCheckoutSubmitting(true)
+    try {
+      const payload = {
+        shippingAddress: {
+          fullName: shippingAddress.fullName.trim(),
+          line1: shippingAddress.line1.trim(),
+          ...(shippingAddress.line2.trim()
+            ? { line2: shippingAddress.line2.trim() }
+            : {}),
+          city: shippingAddress.city.trim(),
+          postalCode: shippingAddress.postalCode.trim(),
+          country: shippingAddress.country.trim(),
+        },
+      }
+      const res = await api.post("/orders", payload)
+      setCreatedOrder(res.data?.data)
+      clearBasket()
+      refreshProducts()
+    } catch (err) {
+      setCheckoutError(getApiErrorMessage(err, "Could not place order"))
+    } finally {
+      setCheckoutSubmitting(false)
+    }
+  }
+
+  const handlePayCreatedOrder = async () => {
+    if (!createdOrder?.id) return
+    setCheckoutSubmitting(true)
+    setCheckoutError("")
+    try {
+      const res = await api.post(`/orders/${createdOrder.id}/pay`)
+      setCreatedOrder(res.data?.data)
+    } catch (err) {
+      setCheckoutError(getApiErrorMessage(err, "Payment failed"))
+    } finally {
+      setCheckoutSubmitting(false)
+    }
+  }
   const totalPriceConverted = convertPrice(totalPrice, selectedCountry)
   const thresholdConverted = convertPrice(FREE_SHIPPING_THRESHOLD_GBP, selectedCountry,)
   const isFreeShipping = basket.length === 0 || totalPriceConverted >= thresholdConverted
@@ -89,8 +167,11 @@ function BasketDetail() {
                       </span>
                     </li>
                   </ul>
-                  <button className="bg-white text-[#340c0c] text-[12px] font-bold   uppercase py-4 px-6 hover:bg-[#f9f8f6]   w-full shadow-md hover:shadow-lg">
-                    Login or create an account
+                  <button
+                    onClick={() => setIsAccountOpen(true)}
+                    className="bg-white text-[#340c0c] text-[12px] font-bold uppercase py-4 px-6 hover:bg-[#f9f8f6] w-full shadow-md hover:shadow-lg cursor-pointer"
+                  >
+                    {isAuthenticated ? `Signed in as ${user?.firstName} — View Account` : "Login or create an account"}
                   </button>
                 </div>
 
@@ -247,8 +328,11 @@ function BasketDetail() {
                       </span>
                     </li>
                   </ul>
-                  <button className="bg-white text-[#340c0c] text-[12px] font-bold   uppercase py-4 px-6 hover:bg-[#f9f8f6]   w-full shadow-md hover:shadow-lg">
-                    Login or create an account
+                  <button
+                    onClick={() => setIsAccountOpen(true)}
+                    className="bg-white text-[#340c0c] text-[12px] font-bold uppercase py-4 px-6 hover:bg-[#f9f8f6] w-full shadow-md hover:shadow-lg cursor-pointer"
+                  >
+                    {isAuthenticated ? `Signed in as ${user?.firstName} — View Account` : "Login or create an account"}
                   </button>
                 </div>
 
@@ -367,7 +451,10 @@ function BasketDetail() {
 
                 
                 <div className="flex flex-col  gap-3 ">
-                  <button className="w-full bg-[#340c0c] text-white py-4 px-4 uppercase   text-[13px] font-bold hover:bg-[#2d0a0a] transition-all flex justify-center items-center group shadow-md hover:shadow-lg">
+                  <button
+                    onClick={handleOpenCheckout}
+                    className="w-full bg-[#340c0c] text-white py-4 px-4 uppercase text-[13px] font-bold hover:bg-[#2d0a0a] transition-all flex justify-center items-center group shadow-md hover:shadow-lg cursor-pointer"
+                  >
                     <Lock
                       size={16}
                       strokeWidth={1.5}
@@ -390,6 +477,140 @@ function BasketDetail() {
           </div>
         )}
       </div>
+
+      {checkoutOpen && (
+        <div className="fixed inset-0 z-[600] flex items-center justify-center bg-black/50 p-4">
+          <div className="bg-white w-full max-w-[480px] p-6 md:p-8 shadow-2xl relative">
+            <button
+              onClick={() => setCheckoutOpen(false)}
+              className="absolute right-4 top-4 text-[#340c0c] hover:opacity-70 cursor-pointer"
+              aria-label="Close checkout"
+            >
+              <X size={22} />
+            </button>
+
+            {createdOrder ? (
+              <div>
+                <h2 className="font-optima text-2xl uppercase text-[#340c0c] mb-2">
+                  Order #{createdOrder.id}
+                </h2>
+                <p className="text-sm text-[#555] mb-4">
+                  Status:{" "}
+                  <strong className="text-[#340c0c] uppercase">
+                    {createdOrder.status}
+                  </strong>
+                </p>
+                <div className="border-t border-b border-[#eae6e6] py-3 mb-4 text-sm flex flex-col gap-1.5 text-[#340c0c]">
+                  <div className="flex justify-between">
+                    <span>Subtotal</span>
+                    <span>{formatPrice((createdOrder.subtotalCents || 0) / 100, selectedCountry)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Shipping</span>
+                    <span>
+                      {createdOrder.shippingCents === 0
+                        ? "FREE"
+                        : formatPrice((createdOrder.shippingCents || 0) / 100, selectedCountry)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between font-bold text-base pt-1 border-t border-[#f1ecec]">
+                    <span>Total</span>
+                    <span>{formatPrice((createdOrder.totalCents || 0) / 100, selectedCountry)}</span>
+                  </div>
+                </div>
+                {checkoutError && (
+                  <p className="text-xs text-[#6e1e2d] bg-[#fde8e0] p-2.5 mb-3">
+                    {checkoutError}
+                  </p>
+                )}
+                {createdOrder.status === "PENDING" ? (
+                  <button
+                    onClick={handlePayCreatedOrder}
+                    disabled={checkoutSubmitting}
+                    className="w-full bg-[#340c0c] text-white py-3.5 uppercase text-xs font-bold tracking-widest hover:bg-[#1e0505] cursor-pointer disabled:opacity-60"
+                  >
+                    {checkoutSubmitting ? "PROCESSING..." : "PAY NOW"}
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => setCheckoutOpen(false)}
+                    className="w-full bg-[#340c0c] text-white py-3.5 uppercase text-xs font-bold tracking-widest hover:bg-[#1e0505] cursor-pointer"
+                  >
+                    DONE
+                  </button>
+                )}
+              </div>
+            ) : (
+              <form onSubmit={handlePlaceOrder} className="flex flex-col gap-3.5">
+                <h2 className="font-optima text-xl uppercase text-[#340c0c] mb-1">
+                  Shipping Address
+                </h2>
+                {checkoutError && (
+                  <p className="text-xs text-[#6e1e2d] bg-[#fde8e0] p-2.5">
+                    {checkoutError}
+                  </p>
+                )}
+                <input
+                  type="text"
+                  placeholder="Full name *"
+                  value={shippingAddress.fullName}
+                  onChange={(e) => setShippingAddress({ ...shippingAddress, fullName: e.target.value })}
+                  required
+                  className="border border-[#d6cece] px-3 py-2.5 text-sm outline-none focus:border-[#340c0c]"
+                />
+                <input
+                  type="text"
+                  placeholder="Address line 1 *"
+                  value={shippingAddress.line1}
+                  onChange={(e) => setShippingAddress({ ...shippingAddress, line1: e.target.value })}
+                  required
+                  className="border border-[#d6cece] px-3 py-2.5 text-sm outline-none focus:border-[#340c0c]"
+                />
+                <input
+                  type="text"
+                  placeholder="Address line 2 (optional)"
+                  value={shippingAddress.line2}
+                  onChange={(e) => setShippingAddress({ ...shippingAddress, line2: e.target.value })}
+                  className="border border-[#d6cece] px-3 py-2.5 text-sm outline-none focus:border-[#340c0c]"
+                />
+                <div className="grid grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    placeholder="City *"
+                    value={shippingAddress.city}
+                    onChange={(e) => setShippingAddress({ ...shippingAddress, city: e.target.value })}
+                    required
+                    className="border border-[#d6cece] px-3 py-2.5 text-sm outline-none focus:border-[#340c0c]"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Postal code *"
+                    value={shippingAddress.postalCode}
+                    onChange={(e) => setShippingAddress({ ...shippingAddress, postalCode: e.target.value })}
+                    required
+                    className="border border-[#d6cece] px-3 py-2.5 text-sm outline-none focus:border-[#340c0c]"
+                  />
+                </div>
+                <input
+                  type="text"
+                  placeholder="Country *"
+                  value={shippingAddress.country}
+                  onChange={(e) => setShippingAddress({ ...shippingAddress, country: e.target.value })}
+                  required
+                  className="border border-[#d6cece] px-3 py-2.5 text-sm outline-none focus:border-[#340c0c]"
+                />
+                <button
+                  type="submit"
+                  disabled={checkoutSubmitting}
+                  className="w-full bg-[#340c0c] text-white py-3.5 uppercase text-xs font-bold tracking-widest hover:bg-[#1e0505] cursor-pointer disabled:opacity-60 mt-2"
+                >
+                  {checkoutSubmitting ? "PLACING ORDER..." : "PLACE ORDER"}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

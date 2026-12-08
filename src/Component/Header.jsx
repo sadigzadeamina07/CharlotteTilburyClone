@@ -3,10 +3,13 @@ import { Link, useNavigate, useLocation } from "react-router"
 import { useBasket } from "../Context/BasketContext"
 import { useProduct } from "../Context/DataContext"
 import { useWishlist } from "../Context/WishlistContext"
-import { Heart, Menu, ChevronDown, ChevronRight, ChevronLeft, Globe, X, User, Coins, TrendingUp, Sparkles, Gift, Eye, EyeOff } from "lucide-react"
+import { Heart, Menu, ChevronDown, ChevronRight, ChevronLeft, Globe, X, User, Eye, EyeOff } from "lucide-react"
 import { PiMagnifyingGlass } from "react-icons/pi"
 import useScrollLock from "../hooks/useScrollLock"
 import CartDrawer from "./Cart/CartDrawer"
+import AccountDrawer from "./Account/AccountDrawer"
+import { useAuth } from "../Context/AuthContext"
+import { getApiErrorMessage } from "../api/client"
 
 const promoMessages = [
   "Create an account or log in to unlock 15% off + FREE ground shipping on your first order* with code DARLING15",
@@ -21,6 +24,7 @@ export default function Header() {
   
   const { basket, basketOpen, totalPrice, totalItems } = useBasket()
   const { wishlist } = useWishlist()
+  const { user, isAuthenticated, isAccountOpen, setIsAccountOpen, login, logout } = useAuth()
   const {
     selectedCountry,
     setSelectedCountry,
@@ -42,9 +46,12 @@ export default function Header() {
   const [isHoverDropdownOpen, setIsHoverDropdownOpen] = useState(false)
   const [cartTimeout, setCartTimeout] = useState(null)
   const [menuStack, setMenuStack] = useState([{ title: "Menu", items: mobileMenuData }])
-  const [isAccountOpen, setIsAccountOpen] = useState(false)
   const [mobileAuthView, setMobileAuthView] = useState("create") // "create" | "login" | null
   const [showPassword, setShowPassword] = useState(false)
+  const [mobileEmail, setMobileEmail] = useState("")
+  const [mobilePassword, setMobilePassword] = useState("")
+  const [mobileAuthError, setMobileAuthError] = useState("")
+  const [mobileSubmitting, setMobileSubmitting] = useState(false)
 
   
   useEffect(() => {
@@ -356,8 +363,13 @@ export default function Header() {
             </Link>
 
             <div className="flex gap-4 items-center">
-              <button onClick={() => setIsAccountOpen(true)} className="cursor-pointer" aria-label="Account">
+              <button onClick={() => setIsAccountOpen(true)} className="cursor-pointer relative flex items-center gap-1.5" aria-label="Account">
                 <User size={25} strokeWidth={1} color="#340c0c" />
+                {isAuthenticated && (
+                  <span className="text-[11px] font-bold uppercase text-[#340c0c] hidden lg:inline">
+                    {user?.firstName}
+                  </span>
+                )}
               </button>
               <Link to="/wishlist" className="relative">
                 <Heart size={25} strokeWidth={1} color="#340c0c" />
@@ -425,21 +437,41 @@ export default function Header() {
                             )}
                             {level === 0 && (
                               <div className="bg-[#6e1e2d] px-4 py-3 flex justify-between items-center text-white shrink-0">
-                                <div className="text-[12px] font-sans">
-                                  <button
-                                    onClick={() => { setMobileAuthView("login"); setShowPassword(false) }}
-                                    className={`hover:underline cursor-pointer ${mobileAuthView === "login" ? "font-bold" : ""}`}
-                                  >
-                                    Log in
-                                  </button>
-                                  <span className="mx-1">|</span>
-                                  <button
-                                    onClick={() => setMobileAuthView("create")}
-                                    className={`hover:underline cursor-pointer ${mobileAuthView === "create" ? "font-bold underline" : ""}`}
-                                  >
-                                    Create account
-                                  </button>
-                                </div>
+                                {isAuthenticated ? (
+                                  <div className="text-[12px] font-sans flex items-center gap-2">
+                                    <span className="font-bold">Hi, {user?.firstName}</span>
+                                    <span>|</span>
+                                    <button
+                                      onClick={() => {
+                                        setIsMobileMenuOpen(false)
+                                        setIsAccountOpen(true)
+                                      }}
+                                      className="underline cursor-pointer"
+                                    >
+                                      Account
+                                    </button>
+                                    <span>|</span>
+                                    <button onClick={logout} className="hover:underline cursor-pointer">
+                                      Log out
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <div className="text-[12px] font-sans">
+                                    <button
+                                      onClick={() => { setMobileAuthView("login"); setShowPassword(false); setMobileAuthError("") }}
+                                      className={`hover:underline cursor-pointer ${mobileAuthView === "login" ? "font-bold" : ""}`}
+                                    >
+                                      Log in
+                                    </button>
+                                    <span className="mx-1">|</span>
+                                    <button
+                                      onClick={() => { setMobileAuthView("create"); setMobileAuthError("") }}
+                                      className={`hover:underline cursor-pointer ${mobileAuthView === "create" ? "font-bold underline" : ""}`}
+                                    >
+                                      Create account
+                                    </button>
+                                  </div>
+                                )}
                                 <div className="text-[12px] flex items-center gap-1 cursor-pointer">
                                   English <ChevronDown size={14} />
                                 </div>
@@ -447,7 +479,7 @@ export default function Header() {
                             )}
 
                             {/* Mobile Auth Forms */}
-                            {level === 0 && mobileAuthView === "create" && (
+                            {level === 0 && !isAuthenticated && mobileAuthView === "create" && (
                               <div className="px-6 py-6 shrink-0">
                                 <h3 className="font-helveticaN font-bold text-[20px] text-[#340c0c] uppercase leading-tight">
                                   CREATE AN ACCOUNT
@@ -471,10 +503,18 @@ export default function Header() {
                                     <span className="text-[13px] text-[#340c0c]">Manage and track your orders</span>
                                   </div>
                                 </div>
-                                <button className="w-full bg-[#340c0c] text-white py-3.5 uppercase text-[12px] font-bold tracking-[0.15em] hover:bg-[#1a080a] transition-colors">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setIsMobileMenuOpen(false)
+                                    setIsAccountOpen(true)
+                                  }}
+                                  className="w-full bg-[#340c0c] text-white py-3.5 uppercase text-[12px] font-bold tracking-[0.15em] hover:bg-[#1a080a] transition-colors cursor-pointer"
+                                >
                                   CREATE ACCOUNT
                                 </button>
                                 <button
+                                  type="button"
                                   onClick={() => setMobileAuthView(null)}
                                   className="w-full text-center text-[13px] text-[#340c0c] underline mt-3 py-2 cursor-pointer hover:text-[#6e1e2d]"
                                 >
@@ -483,8 +523,29 @@ export default function Header() {
                               </div>
                             )}
 
-                            {level === 0 && mobileAuthView === "login" && (
-                              <div className="px-6 py-6 shrink-0">
+                            {level === 0 && !isAuthenticated && mobileAuthView === "login" && (
+                              <form
+                                className="px-6 py-6 shrink-0"
+                                onSubmit={async (e) => {
+                                  e.preventDefault()
+                                  setMobileAuthError("")
+                                  setMobileSubmitting(true)
+                                  try {
+                                    await login(mobileEmail.trim(), mobilePassword)
+                                    setMobilePassword("")
+                                    setMobileAuthView(null)
+                                  } catch (err) {
+                                    setMobileAuthError(getApiErrorMessage(err, "Invalid email or password"))
+                                  } finally {
+                                    setMobileSubmitting(false)
+                                  }
+                                }}
+                              >
+                                {mobileAuthError && (
+                                  <div className="mb-3 p-2.5 bg-[#fde8e0] text-[#6e1e2d] text-xs border border-[#d99b9b]">
+                                    {mobileAuthError}
+                                  </div>
+                                )}
                                 <div className="mb-4">
                                   <div className="flex items-baseline justify-between mb-2">
                                     <label className="text-[13px] font-bold text-[#340c0c]">
@@ -493,6 +554,9 @@ export default function Header() {
                                   </div>
                                   <input
                                     type="email"
+                                    value={mobileEmail}
+                                    onChange={(e) => setMobileEmail(e.target.value)}
+                                    required
                                     className="w-full border border-[#d6cece] px-3 py-3 text-[14px] text-[#340c0c] outline-none focus:border-[#340c0c] transition-colors rounded-none bg-white"
                                   />
                                 </div>
@@ -501,13 +565,13 @@ export default function Header() {
                                     <label className="text-[13px] font-bold text-[#340c0c]">
                                       Password <span className="font-normal text-[#856d6d]">(required)</span>
                                     </label>
-                                    <button className="text-[12px] text-[#340c0c] underline cursor-pointer hover:text-[#6e1e2d]">
-                                      Forgot Password?
-                                    </button>
                                   </div>
                                   <div className="relative">
                                     <input
                                       type={showPassword ? "text" : "password"}
+                                      value={mobilePassword}
+                                      onChange={(e) => setMobilePassword(e.target.value)}
+                                      required
                                       className="w-full border border-[#d6cece] px-3 py-3 pr-10 text-[14px] text-[#340c0c] outline-none focus:border-[#340c0c] transition-colors rounded-none bg-white"
                                     />
                                     <button
@@ -519,16 +583,21 @@ export default function Header() {
                                     </button>
                                   </div>
                                 </div>
-                                <button className="w-full bg-[#c5b9b0] hover:bg-[#b0a49b] text-white py-3.5 uppercase text-[12px] font-bold tracking-[0.15em] transition-colors">
-                                  LOG IN
+                                <button
+                                  type="submit"
+                                  disabled={mobileSubmitting}
+                                  className="w-full bg-[#340c0c] hover:bg-[#1a080a] disabled:opacity-60 text-white py-3.5 uppercase text-[12px] font-bold tracking-[0.15em] transition-colors cursor-pointer"
+                                >
+                                  {mobileSubmitting ? "LOGGING IN..." : "LOG IN"}
                                 </button>
                                 <button
+                                  type="button"
                                   onClick={() => setMobileAuthView(null)}
                                   className="w-full text-center text-[13px] text-[#340c0c] underline mt-3 py-2 cursor-pointer hover:text-[#6e1e2d]"
                                 >
                                   Not now
                                 </button>
-                              </div>
+                              </form>
                             )}
                             {level > 0 && (
                               <div className="sticky top-0 flex items-center justify-between px-4 py-4 border-b border-[#eae6e6] bg-white z-20 shrink-0">
@@ -802,81 +871,7 @@ export default function Header() {
         </div>
       </div>
 
-      {/* Account Sidebar */}
-      {isAccountOpen && (
-        <div className="fixed inset-0 z-[500]" onClick={() => setIsAccountOpen(false)}>
-          <div className="absolute inset-0 bg-black/30 transition-opacity duration-300" />
-        </div>
-      )}
-      <div
-        className={`fixed top-0 right-0 h-full w-full max-w-[420px] bg-white z-[501] shadow-[-4px_0_30px_rgba(0,0,0,0.15)] transform transition-transform duration-400 ease-in-out ${isAccountOpen ? "translate-x-0" : "translate-x-full"}`}
-      >
-        <div className="flex flex-col h-full">
-          {/* Close Button */}
-          <div className="flex justify-end p-5">
-            <button onClick={() => setIsAccountOpen(false)} className="cursor-pointer hover:opacity-70 transition-opacity" aria-label="Close">
-              <X size={24} strokeWidth={1.5} color="#340c0c" />
-            </button>
-          </div>
-
-          {/* Content */}
-          <div className="flex-1 overflow-y-auto px-8 pb-8 custom-scrollbar">
-            <h2 className="font-serif text-[26px] text-[#340c0c] leading-tight mb-2">
-              Join Charlotte's Darlings!
-            </h2>
-            <p className="text-[13px] text-[#555] leading-relaxed mb-6">
-              Log in or create an account to unlock magic rewards and earn Loyalty Coins to spend on exclusive Tilbury treats!
-            </p>
-
-            {/* Email Input */}
-            <div className="mb-5">
-              <label className="block text-[12px] font-bold text-[#340c0c] mb-2 uppercase tracking-wide">
-                Email address <span className="font-normal text-[#856d6d]">(required)</span>
-              </label>
-              <input
-                type="email"
-                placeholder=""
-                className="w-full border border-[#d6cece] px-4 py-3 text-[14px] text-[#340c0c] outline-none focus:border-[#340c0c] transition-colors rounded-none bg-white"
-              />
-            </div>
-
-            {/* Continue Button */}
-            <button className="w-full bg-[#c5b9b0] hover:bg-[#b0a49b] text-white py-3.5 text-[13px] font-bold uppercase tracking-[0.15em] transition-colors">
-              CONTINUE
-            </button>
-
-            {/* Benefits Section */}
-            <div className="mt-10">
-              <h3 className="font-bold text-[15px] text-[#340c0c] uppercase tracking-wider mb-5">
-                YOUR MAGIC BENEFITS AWAIT
-              </h3>
-              <div className="flex flex-col gap-4">
-                <div className="flex items-start gap-3">
-                  <Coins size={20} strokeWidth={1.5} className="text-[#340c0c] shrink-0 mt-0.5" />
-                  <span className="text-[13px] text-[#555] leading-relaxed">Earn Loyalty Coins for Tilbury treats</span>
-                </div>
-                <div className="flex items-start gap-3">
-                  <TrendingUp size={20} strokeWidth={1.5} className="text-[#340c0c] shrink-0 mt-0.5" />
-                  <span className="text-[13px] text-[#555] leading-relaxed">Move up the Loyalty Levels as you shop</span>
-                </div>
-                <div className="flex items-start gap-3">
-                  <Sparkles size={20} strokeWidth={1.5} className="text-[#340c0c] shrink-0 mt-0.5" />
-                  <span className="text-[13px] text-[#555] leading-relaxed">Access your Beauty Profile</span>
-                </div>
-                <div className="flex items-start gap-3">
-                  <Gift size={20} strokeWidth={1.5} className="text-[#340c0c] shrink-0 mt-0.5" />
-                  <span className="text-[13px] text-[#555] leading-relaxed">Enjoy a personalized shopping experience</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Privacy Notice */}
-            <p className="text-[11px] text-[#999] leading-relaxed mt-8">
-              This site is protected by reCAPTCHA and the Google Privacy Policy and Google Terms of Service apply.
-            </p>
-          </div>
-        </div>
-      </div>
+      <AccountDrawer />
 
       <CartDrawer />
     </header>

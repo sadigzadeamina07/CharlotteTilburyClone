@@ -1,39 +1,162 @@
-import React, { useState, createContext, useContext, useEffect } from "react"
+import React, { useState, createContext, useContext, useEffect, useCallback } from "react"
 import trendingData from "../Data/CharlotteTilbury_TrendingNow_Full.json"
 import bestSellersData from "../Data/CharlotteTilbury_BestSellers_Full.json"
 import { countriesList, exchangeRates } from "../Data/countriesData"
 import { menuData, mobileMenuData } from "../Data/menuData"
 import { footerLinks, topCards } from "../Data/footerData"
 import { allAccordionSections } from "../Data/accordionData"
+import { api } from "../api/client"
 
 export const ProductContext = createContext()
+
+const baseTrending = trendingData.map((p, i) => ({
+  ...p,
+  id: `trending-${i}`,
+  category: p.category || "trending",
+}))
+
+const baseBestSellers = bestSellersData.map((p, i) => ({
+  ...p,
+  id: `bs-${i}`,
+  category: p.category || "best-sellers",
+}))
+
 export const DataProvider = ({ children }) => {
   const formatPrice = (basePrice, selectedCountry) => {
-  const cleanedPrice = String(basePrice)
-  .split('')
-  .filter(char => (char >= '0' && char <= '9') || char === '.')
-  .join('');
+    const cleanedPrice = String(basePrice)
+      .split("")
+      .filter((char) => (char >= "0" && char <= "9") || char === ".")
+      .join("")
 
-const numPrice = Number(cleanedPrice);
+    const numPrice = Number(cleanedPrice)
     if (isNaN(numPrice)) return ""
     const currencySymbol = selectedCountry.currency.split(" ")[1]
     const rate = exchangeRates[selectedCountry.currency]
     return `${currencySymbol}${(numPrice * rate).toFixed(2)}`
   }
-const [trending, setTrending] = useState(
-  trendingData.map((p, i) => ({ ...p, id: `trending-${i}`, category: p.category || "trending" }))
-)
 
-const [bestSellers, setBestSellers] = useState(
-  bestSellersData.map((p, i) => ({ ...p, id: `bs-${i}`, category: p.category || "best-sellers" }))
-)
-const [selectedCountry, setSelectedCountry] = useState(
-  countriesList["EUROPE"].find(c => c.name === "United Kingdom"),
-)
+  const [trending, setTrending] = useState(baseTrending)
+  const [bestSellers, setBestSellers] = useState(baseBestSellers)
+  const [categories, setCategories] = useState([])
+  const [backendOnline, setBackendOnline] = useState(false)
+  const [selectedCountry, setSelectedCountry] = useState(
+    countriesList["EUROPE"].find((c) => c.name === "United Kingdom"),
+  )
+
+  const refreshProducts = useCallback(async () => {
+    try {
+      const [catRes, firstPageRes] = await Promise.all([
+        api.get("/categories"),
+        api.get("/products", { params: { page: 1, limit: 50 } }),
+      ])
+
+      const cats = catRes.data?.data || []
+      setCategories(cats)
+
+      const firstData = firstPageRes.data?.data || []
+      const total = firstPageRes.data?.total || firstData.length
+      const totalPages = Math.ceil(total / 50)
+
+      let allBackendProducts = [...firstData]
+      if (totalPages > 1) {
+        const restRequests = []
+        for (let page = 2; page <= totalPages; page++) {
+          restRequests.push(api.get("/products", { params: { page, limit: 50 } }))
+        }
+        const restResponses = await Promise.all(restRequests)
+        for (const res of restResponses) {
+          allBackendProducts = allBackendProducts.concat(res.data?.data || [])
+        }
+      }
+
+      const byName = new Map()
+      for (const bp of allBackendProducts) {
+        if (bp?.name) {
+          byName.set(bp.name.trim().toLowerCase(), bp)
+        }
+      }
+
+      const enrichItem = (item) => {
+        const key = (item.title || "").trim().toLowerCase()
+        const match = byName.get(key)
+        if (!match) return item
+        return {
+          ...item,
+          backendId: match.id,
+          categoryId: match.categoryId,
+          stock: match.stock,
+          outOfStock: match.stock <= 0 || item.outOfStock === true,
+        }
+      }
+
+      const enrichedTrending = baseTrending.map(enrichItem)
+      const enrichedBestSellers = baseBestSellers.map(enrichItem)
+
+      const knownTitles = new Set(
+        [...enrichedTrending, ...enrichedBestSellers].map((p) =>
+          (p.title || "").trim().toLowerCase(),
+        ),
+      )
+
+      const extraBestSellers = []
+      for (const bp of allBackendProducts) {
+        const key = (bp.name || "").trim().toLowerCase()
+        if (!key || knownTitles.has(key)) continue
+        knownTitles.add(key)
+        extraBestSellers.push({
+          id: `db-${bp.id}`,
+          backendId: bp.id,
+          categoryId: bp.categoryId,
+          title: bp.name,
+          subtitle: "Standard Size",
+          description: bp.description || "",
+          price: Number((bp.price / 100).toFixed(2)),
+          stock: bp.stock,
+          outOfStock: bp.stock <= 0,
+          images: {
+            main: "/assets/img/logo.png",
+            hover: "/assets/img/logo.png",
+          },
+          shades: [],
+          galleryImages: [],
+        })
+      }
+
+      setTrending(enrichedTrending)
+      setBestSellers([...enrichedBestSellers, ...extraBestSellers])
+      setBackendOnline(true)
+    } catch {
+      setBackendOnline(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    refreshProducts()
+  }, [refreshProducts])
+
+  const findProductByBackendId = useCallback(
+    (backendId, fallbackName) => {
+      const all = [...trending, ...bestSellers]
+      return (
+        all.find((p) => p.backendId === backendId) ||
+        (fallbackName
+          ? all.find(
+              (p) =>
+                (p.title || "").trim().toLowerCase() ===
+                fallbackName.trim().toLowerCase(),
+            )
+          : null) ||
+        null
+      )
+    },
+    [trending, bestSellers],
+  )
+
   const convertPrice = (gbpPrice, country) => {
     const rate = exchangeRates[(country || selectedCountry).currency]
     return gbpPrice * rate
   }
+
   return (
     <ProductContext.Provider
       value={{
@@ -41,6 +164,10 @@ const [selectedCountry, setSelectedCountry] = useState(
         bestSellers,
         setTrending,
         setBestSellers,
+        categories,
+        backendOnline,
+        refreshProducts,
+        findProductByBackendId,
         selectedCountry,
         setSelectedCountry,
         countries: countriesList,

@@ -6,22 +6,24 @@ import { BasketProvider } from "./Context/BasketContext"
 import { DataProvider } from "./Context/DataContext"
 import { WishlistProvider } from "./Context/WishlistContext"
 import { NavProvider } from "./Context/NavContext"
+import { AuthProvider } from "./Context/AuthContext"
 
 function App() {
-  
   return (
     <>
       <DataProvider>
-        <BasketProvider>
-          <WishlistProvider>
-            <NavProvider>
-              <Header />
-            </NavProvider>
+        <AuthProvider>
+          <BasketProvider>
+            <WishlistProvider>
+              <NavProvider>
+                <Header />
+              </NavProvider>
 
-            <AppRouter />
-            <Footer />
-          </WishlistProvider>
-        </BasketProvider>
+              <AppRouter />
+              <Footer />
+            </WishlistProvider>
+          </BasketProvider>
+        </AuthProvider>
       </DataProvider>
     </>
   )
