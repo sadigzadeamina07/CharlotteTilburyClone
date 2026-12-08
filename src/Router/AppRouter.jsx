@@ -2,6 +2,7 @@ import React, { lazy, Suspense } from "react"
 import { Routes, Route, Navigate } from "react-router"
 import Home from "../Pages/Home"
 import Error from "../Component/Error"
+const Loyalty = lazy(() => import("../Pages/Loyalty"))
 const SearchPage = lazy(() => import("../Pages/SearchPage"))
 const BasketDetail = lazy(() => import("../Pages/BasketDetail"))
 const Fave = lazy(() => import("../Pages/Fave"))
@@ -14,6 +15,7 @@ function AppRouter() {
       <Route path="/home" element={<Home />} />
       <Route path="/product/:title/:shade" element={<Detail />} />
       <Route path="/wishlist" element={<Fave />} />
+      <Route path="/loyalty" element={<Loyalty />} />
       <Route path="/basket" element={<BasketDetail />} />
       <Route path="/search" element={<SearchPage />} />
       <Route path="*" element={<Error />} />
