@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from "react"
 import { X, Coins, TrendingUp, Sparkles, Gift, Eye, EyeOff, LogOut, Package, User as UserIcon, Lock, CheckCircle2 } from "lucide-react"
-import { Link, useNavigate, useLocation } from "react-router"
+import { useNavigate, useLocation } from "react-router"
 import { useAuth } from "../../Context/AuthContext"
 import { useProduct } from "../../Context/DataContext"
 import { api, getApiErrorMessage } from "../../api/client"
@@ -241,9 +241,6 @@ export default function AccountDrawer() {
                   Log in or create an account to unlock magic rewards and earn Loyalty Coins to spend on exclusive Tilbury treats!
                 </p>
 
-                <Link to="/loyalty" onClick={handleClose} className="block mb-4 text-center text-xs font-bold uppercase underline text-[#340c0c]">
-                  My Loyalty Club
-                </Link>
                 <div className="flex border-b border-[#eae6e6] mb-6 text-xs font-bold uppercase tracking-wider">
                   <button
                     type="button"

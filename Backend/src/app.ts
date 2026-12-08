@@ -14,7 +14,9 @@ import swaggerUi from "swagger-ui-express";
 import { openapi } from "./docs/openapi.js";
 export const app = express()
 app.use(helmet())
-app.use(cors({origin:env.CLIENT_URL}))
+// lokalda istənilən localhost portuna icazə ver, productionda yalnız CLIENT_URL
+const localhost = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/
+app.use(cors({origin: env.NODE_ENV === "production" ? env.CLIENT_URL : [env.CLIENT_URL, localhost]}))
 app.use(express.json())
 app.get("/health",async (_req,res)=>{
     try{
