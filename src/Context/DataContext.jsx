@@ -1,6 +1,4 @@
 import React, { useState, createContext, useContext, useEffect, useCallback } from "react"
-import trendingData from "../Data/CharlotteTilbury_TrendingNow_Full.json"
-import bestSellersData from "../Data/CharlotteTilbury_BestSellers_Full.json"
 import { countriesList, exchangeRates } from "../Data/countriesData"
 import { menuData, mobileMenuData } from "../Data/menuData"
 import { footerLinks, topCards } from "../Data/footerData"
@@ -9,17 +7,18 @@ import { api } from "../api/client"
 
 export const ProductContext = createContext()
 
-const baseTrending = trendingData.map((p, i) => ({
-  ...p,
-  id: `trending-${i}`,
-  category: p.category || "trending",
-}))
+// Böyük JSON-lar ayrıca yüklənir ki, ilk açılış sürətli olsun
+const withIds = (list, prefix, category) =>
+  list.map((p, i) => ({ ...p, id: `${prefix}-${i}`, category: p.category || category }))
 
-const baseBestSellers = bestSellersData.map((p, i) => ({
-  ...p,
-  id: `bs-${i}`,
-  category: p.category || "best-sellers",
-}))
+const loadBaseProducts = () =>
+  Promise.all([
+    import("../Data/CharlotteTilbury_TrendingNow_Full.json"),
+    import("../Data/CharlotteTilbury_BestSellers_Full.json"),
+  ]).then(([t, b]) => [
+    withIds(t.default, "trending", "trending"),
+    withIds(b.default, "bs", "best-sellers"),
+  ])
 
 export const DataProvider = ({ children }) => {
   const formatPrice = (basePrice, selectedCountry) => {
@@ -35,8 +34,8 @@ export const DataProvider = ({ children }) => {
     return `${currencySymbol}${(numPrice * rate).toFixed(2)}`
   }
 
-  const [trending, setTrending] = useState(baseTrending)
-  const [bestSellers, setBestSellers] = useState(baseBestSellers)
+  const [trending, setTrending] = useState([])
+  const [bestSellers, setBestSellers] = useState([])
   const [categories, setCategories] = useState([])
   const [backendOnline, setBackendOnline] = useState(false)
   const [selectedCountry, setSelectedCountry] = useState(
@@ -44,6 +43,10 @@ export const DataProvider = ({ children }) => {
   )
 
   const refreshProducts = useCallback(async () => {
+    const [baseTrending, baseBestSellers] = await loadBaseProducts()
+    // backend gözləmədən məhsulları göstər
+    setTrending((prev) => (prev.length ? prev : baseTrending))
+    setBestSellers((prev) => (prev.length ? prev : baseBestSellers))
     try {
       const [catRes, firstPageRes] = await Promise.all([
         api.get("/categories"),

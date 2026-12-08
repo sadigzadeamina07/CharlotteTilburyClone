@@ -297,7 +297,7 @@ export default function Header() {
       </div>
 
       
-      <div className={`relative bg-white/90 px-4 z-[110] transition-all duration-500 ${isScrolled ? "shadow-[0_2px_20px_rgba(52,12,12,0.06)]" : ""}`}>
+      <div className={`relative bg-white/90 px-4 z-[110] transition-all duration-500 ${isScrolled ? "min-[1029px]:invisible shadow-[0_2px_20px_rgba(52,12,12,0.06)]" : ""}`}>
         <div className="absolute inset-0 backdrop-blur-xl pointer-events-none -z-10" />
         <div className="container max-w-[1470px] py-1 min-[1029px]:pt-4 min-[1029px]:pb-2 mx-auto">
           

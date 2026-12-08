@@ -16,6 +16,7 @@ function PerfectMatches() {
           <div className="hover:underline flex flex-col items-center">
             <Link to="/home">
               <img
+                loading="lazy"
                 src={ServiceFoundationMatch}
                 className="h-[42vh] w-fit object-cover"
                 alt="Foundation Shade Match"
@@ -27,6 +28,7 @@ function PerfectMatches() {
           </div>
           <div className="hover:underline flex flex-col items-center">
             <img
+              loading="lazy"
               src={ServiceLipstickMatch}
               className="h-[42vh] w-fit object-cover"
               alt="Lipstick Shade Match"
@@ -37,6 +39,7 @@ function PerfectMatches() {
           </div>
           <div className="hover:underline flex flex-col items-center">
             <img
+              loading="lazy"
               src={ServiceSkinAnalysis}
               className="h-[42vh] w-fit object-cover"
               alt="Analyse Your Skin"
@@ -47,6 +50,7 @@ function PerfectMatches() {
           </div>
           <div className="hover:underline flex flex-col items-center">
             <img
+              loading="lazy"
               src={ServiceOnlineConsultation}
               className="h-[42vh] w-fit object-cover"
               alt="Book a 1:1 Online Beauty Consultation"

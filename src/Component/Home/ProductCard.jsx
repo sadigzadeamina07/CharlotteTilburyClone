@@ -93,6 +93,7 @@ function ProductCard({
           {isOOS ? (
             <>
               <img
+                loading="lazy"
                 src={mainImage}
                 alt={item.title}
                 className={`w-full h-full object-cover duration-500 ${imageLoaded ? "opacity-100" : "invisible"}`}
@@ -107,6 +108,7 @@ function ProductCard({
           ) : (
             <Link to={productPath} state={{ product: item }} className="block w-full h-full" onClick={onClick}>
               <img
+                loading="lazy"
                 src={mainImage}
                 alt={item.title}
                 className={`w-full h-full object-cover duration-500 ${imageLoaded ? "opacity-100" : "opacity-0"}`}
@@ -114,6 +116,7 @@ function ProductCard({
               />
               {hoverImage !== mainImage && (
                 <img
+                  loading="lazy"
                   src={hoverImage}
                   alt={`${item.title} hover`}
                   className={`absolute inset-0 w-full h-full object-cover bg-[#f5f5f5] duration-500 ${isHovered ? "opacity-100" : "opacity-0"}`}

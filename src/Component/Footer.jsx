@@ -57,6 +57,7 @@ function Footer() {
               <div key={idx} className="flex flex-col items-center text-center">
                 <div className="flex items-center justify-center px-4 mb-4">
                   <img
+                    loading="lazy"
                     src={item.img}
                     alt=""
                     className="h-[50px] object-cover"
@@ -91,6 +92,7 @@ function Footer() {
                   <div className="flex flex-col items-center text-center px-4">
                     <div className="flex h-[48px] items-center justify-center mb-[10px]">
                       <img
+                        loading="lazy"
                         src={item.img}
                         alt=""
                         className="h-[48px] object-cover"
@@ -381,11 +383,13 @@ function Footer() {
 
       
       <img
+        loading="lazy"
         src="/assets/img/Footer/footer.webp"
         alt=""
         className="hidden w-full object-cover md:block"
       />
       <img
+        loading="lazy"
         src="/assets/img/Footer/footermobile.png"
         alt=""
         className="block w-full object-cover md:hidden"

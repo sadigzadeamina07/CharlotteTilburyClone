@@ -26,17 +26,17 @@ body {
 
 @font-face {
     font-family: 'HelveticaNeue';
-    src: url('/assets/Font/HelveticaLTCondensedRegular.ttf');
+    src: url('/assets/Font/HelveticaLTCondensedRegular.ttf'); font-display: swap;
 }
 
 @font-face {
     font-family: 'OPTIMA';
-    src: url('/assets/Font/OPTIMA.TTF');
+    src: url('/assets/Font/OPTIMA.TTF'); font-display: swap;
 }
 
 @font-face {
     font-family: 'Helvetica';
-    src: url('/assets/Font/Helvetica.woff');
+    src: url('/assets/Font/Helvetica.woff'); font-display: swap;
 }
 
 

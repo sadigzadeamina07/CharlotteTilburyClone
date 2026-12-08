@@ -26,6 +26,7 @@ api.interceptors.response.use(
   (error) => {
     if (
       error?.response?.status === 401 &&
+      !error.config?.url?.includes("/auth/change-password") && // səhv cari şifrə logout etməsin
       localStorage.getItem(TOKEN_STORAGE_KEY)
     ) {
       localStorage.removeItem(TOKEN_STORAGE_KEY)

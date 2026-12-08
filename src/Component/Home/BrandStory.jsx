@@ -1,4 +1,4 @@
-import React, { useState } from "react"
+import React, { useState, useEffect, useRef } from "react"
 import BrandStoryVideo from "/assets/img/LEGENDARY_ORIGIN_EN_360.mp4"
 import { TbDiamondsFilled } from "react-icons/tb"
 import { Volume2, VolumeOff } from "lucide-react"
@@ -7,6 +7,22 @@ import { FaPlay } from "react-icons/fa"
 function BrandStory() {
   const [isMuted, setIsMuted] = useState(true)
   const [isPaused, setIsPaused] = useState(false)
+  const videoRef = useRef(null)
+  const [isVisible, setIsVisible] = useState(false)
+  // video yalnız ekrana yaxınlaşanda yüklənir
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsVisible(true)
+          observer.disconnect()
+        }
+      },
+      { rootMargin: "200px" },
+    )
+    observer.observe(videoRef.current)
+    return () => observer.disconnect()
+  }, [])
   const toggleMute = () => {
     setIsMuted(!isMuted)
   }
@@ -31,12 +47,13 @@ function BrandStory() {
         <div className="relative w-fit m-auto ">
           <video
             id="brand-story-video"
-            src={BrandStoryVideo}
+            ref={videoRef}
+            src={isVisible ? BrandStoryVideo : undefined}
             autoPlay
             muted={isMuted}
             loop
             playsInline
-            className=""
+            className="min-h-[200px]"
           />
           <div
             onClick={toggleMute}

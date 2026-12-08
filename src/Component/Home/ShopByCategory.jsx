@@ -14,6 +14,7 @@ function ShopByCategory() {
           <div className="hover:underline flex flex-col items-center">
             <Link to="/home">
               <img
+                loading="lazy"
                 src={CategoryMakeup}
                 className="h-[42vh] w-fit object-cover"
                 alt="Makeup Category"
@@ -25,6 +26,7 @@ function ShopByCategory() {
           </div>
           <div className="hover:underline flex flex-col items-center">
             <img
+              loading="lazy"
               src={CategorySkincare}
               className="h-[42vh] w-fit object-cover"
               alt="Skincare Category"
@@ -35,6 +37,7 @@ function ShopByCategory() {
           </div>
           <div className="hover:underline flex flex-col items-center">
             <img
+              loading="lazy"
               src={CategoryFoundation}
               className="h-[42vh] w-fit object-cover"
               alt="Foundation Category"
@@ -45,6 +48,7 @@ function ShopByCategory() {
           </div>
           <div className="hover:underline flex flex-col items-center">
             <img
+              loading="lazy"
               src={CategoryNewIn}
               className="h-[42vh] w-fit object-cover"
               alt="New In Category"

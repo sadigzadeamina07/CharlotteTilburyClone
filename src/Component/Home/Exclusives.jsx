@@ -16,6 +16,7 @@ function Exclusives() {
           <div className="grid flex-wrap grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4 mb-[24px]">
             <div className="hover:underline flex flex-col items-center">
               <img
+                loading="lazy"
                 src={PromoMiniSkincareDuo}
                 className="h-[42vh] w-fit object-cover"
                 alt="Free Mini Skincare Duo"
@@ -26,6 +27,7 @@ function Exclusives() {
             </div>
             <div className="hover:underline flex flex-col items-center">
               <img
+                loading="lazy"
                 src={PromoLoyaltyGift}
                 className="h-[42vh] w-fit object-cover"
                 alt="Exclusive Loyalty Gift"
@@ -36,6 +38,7 @@ function Exclusives() {
             </div>
             <div className="hover:underline flex flex-col items-center">
               <img
+                loading="lazy"
                 src={PromoBridalBeautyKit}
                 className="h-[42vh] w-fit object-cover"
                 alt="Exclusive Bridal Beauty Kit"
@@ -46,6 +49,7 @@ function Exclusives() {
             </div>
             <div className="hover:underline flex flex-col items-center">
               <img
+                loading="lazy"
                 src={PromoSkincareDiscount}
                 className="h-[42vh] w-fit object-cover"
                 alt="Skincare Kits"

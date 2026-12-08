@@ -1,13 +1,14 @@
-import React from "react"
+import React, { lazy, Suspense } from "react"
 import { Routes, Route, Navigate } from "react-router"
 import Home from "../Pages/Home"
-import Detail from "../Pages/Detail"
-import Fave from "../Pages/Fave"
-import BasketDetail from "../Pages/BasketDetail"
-import SearchPage from "../Pages/SearchPage"
 import Error from "../Component/Error"
+const SearchPage = lazy(() => import("../Pages/SearchPage"))
+const BasketDetail = lazy(() => import("../Pages/BasketDetail"))
+const Fave = lazy(() => import("../Pages/Fave"))
+const Detail = lazy(() => import("../Pages/Detail"))
 function AppRouter() {
   return (
+    <Suspense fallback={<div className="min-h-screen" />}>
     <Routes>
       <Route path="/" element={<Navigate to="/home" />} />
       <Route path="/home" element={<Home />} />
@@ -17,6 +18,7 @@ function AppRouter() {
       <Route path="/search" element={<SearchPage />} />
       <Route path="*" element={<Error />} />
     </Routes>
+    </Suspense>
   )
 }
 
