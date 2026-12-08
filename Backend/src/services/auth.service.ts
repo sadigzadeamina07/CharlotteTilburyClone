@@ -2,7 +2,6 @@ import bcrypt from "bcrypt"
 import { prisma } from "../lib/prisma.js"
 import { AppError } from "../errors/app-error.js"
 import type {  changePasswordInput, LoginInput, RegisterInput, UpdateMeInput } from "../schemas/auth.schema.js"
-import { input } from "zod"
 import { signToken } from "../lib/jwt.js"
 export const register = async (input: RegisterInput) => {
     const existing = await prisma.user.findUnique({
@@ -40,7 +39,7 @@ export const login=async (input :LoginInput)=>{
 export const  getMe= async (userId:number)=>{
     const user=await prisma.user.findUnique({
         where:{id:userId},
-        select:{id:true ,email:true,firstName:true,role:true}
+       select: { id: true, email: true, firstName: true, lastName: true, role: true }
     })
     if(!user){
         throw new AppError(404,"NOT_FOUND" ,"User not found")

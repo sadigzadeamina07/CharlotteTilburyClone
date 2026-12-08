@@ -27,6 +27,7 @@ model User {
 
     cartItems    CartItem[]
     wishlistItem WishlistItem[]
+    orders Order[]
 }
 
 model Category {
@@ -50,6 +51,7 @@ model Product {
     wishlistItems WishlistItem[]
 isActive Boolean @default(true)
     @@index([categoryId])
+    orderItems OrderItem[]
 }
 
 model CartItem {
@@ -76,4 +78,34 @@ model WishlistItem {
 
     @@unique([userId, productId])
     @@index([productId])
+}
+enum OrderStatus {
+  PENDING
+  PAID
+  CANCELLED
+}
+
+model Order {
+  id              Int         @id @default(autoincrement())
+  userId          Int
+  status          OrderStatus @default(PENDING)
+  shippingAddress Json
+  subtotalCents   Int
+  shippingCents   Int
+  totalCents      Int
+  createdAt       DateTime    @default(now())
+
+  user  User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items OrderItem[]
+}
+
+model OrderItem {
+  id             Int @id @default(autoincrement())
+  orderId        Int
+  productId      Int
+  quantity       Int
+  unitPriceCents Int
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
 }
