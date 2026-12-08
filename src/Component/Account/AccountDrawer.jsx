@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from "react"
 import { X, Coins, TrendingUp, Sparkles, Gift, Eye, EyeOff, LogOut, Package, User as UserIcon, Lock, CheckCircle2 } from "lucide-react"
-import { Link } from "react-router"
+import { Link, useNavigate, useLocation } from "react-router"
 import { useAuth } from "../../Context/AuthContext"
 import { useProduct } from "../../Context/DataContext"
 import { api, getApiErrorMessage } from "../../api/client"
@@ -77,6 +77,15 @@ export default function AccountDrawer() {
   }, [isAccountOpen, isAuthenticated, activeTab, loadOrders])
 
   const handleClose = () => setIsAccountOpen(false)
+
+  // login-dən sonra panel bağlanır və Account səhifəsi açılır (səbətdə qalır)
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  useEffect(() => {
+    if (!isAccountOpen || !isAuthenticated) return
+    setIsAccountOpen(false)
+    if (pathname !== "/basket") navigate("/account")
+  }, [isAccountOpen, isAuthenticated, pathname, navigate, setIsAccountOpen])
 
   const handleEmailContinue = (e) => {
     e.preventDefault()

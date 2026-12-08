@@ -34,6 +34,9 @@ export default function Header() {
     formatPrice,
   } = useProduct()
 
+  // daxil olubsa Account səhifəsi, olmayıbsa login paneli
+  const openAccount = () => (isAuthenticated ? navigate("/account") : setIsAccountOpen(true))
+
   const [isCurrencyOpen, setIsCurrencyOpen] = useState(false)
   const [tempRegionName, setTempRegionName] = useState(selectedCountry?.name)
   const [promoIndex, setPromoIndex] = useState(0)
@@ -363,7 +366,7 @@ export default function Header() {
             </Link>
 
             <div className="flex gap-4 items-center">
-              <button onClick={() => setIsAccountOpen(true)} className="cursor-pointer relative flex items-center gap-1.5" aria-label="Account">
+              <button onClick={openAccount} className="cursor-pointer relative flex items-center gap-1.5" aria-label="Account">
                 <User size={25} strokeWidth={1} color="#340c0c" />
                 {isAuthenticated && (
                   <span className="text-[11px] font-bold uppercase text-[#340c0c] hidden lg:inline">
@@ -444,7 +447,7 @@ export default function Header() {
                                     <button
                                       onClick={() => {
                                         setIsMobileMenuOpen(false)
-                                        setIsAccountOpen(true)
+                                        openAccount()
                                       }}
                                       className="underline cursor-pointer"
                                     >
@@ -507,7 +510,7 @@ export default function Header() {
                                   type="button"
                                   onClick={() => {
                                     setIsMobileMenuOpen(false)
-                                    setIsAccountOpen(true)
+                                    openAccount()
                                   }}
                                   className="w-full bg-[#340c0c] text-white py-3.5 uppercase text-[12px] font-bold tracking-[0.15em] hover:bg-[#1a080a] transition-colors cursor-pointer"
                                 >
@@ -719,7 +722,7 @@ export default function Header() {
             </div>
 
             <div className="flex items-center justify-end gap-4 flex-1">
-              <button onClick={() => setIsAccountOpen(true)} className="cursor-pointer" aria-label="Account">
+              <button onClick={openAccount} className="cursor-pointer" aria-label="Account">
                 <User size={24} strokeWidth={1.5} color="#340c0c" />
               </button>
               <Link to="/basket" className="flex items-center relative cursor-pointer">
