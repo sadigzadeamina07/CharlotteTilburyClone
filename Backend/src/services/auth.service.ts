@@ -3,6 +3,9 @@ import { prisma } from "../lib/prisma.js"
 import { AppError } from "../errors/app-error.js"
 import type {  changePasswordInput, LoginInput, RegisterInput, UpdateMeInput } from "../schemas/auth.schema.js"
 import { signToken } from "../lib/jwt.js"
+import { sendLoginMail } from "../lib/mail.js"
+
+
 export const register = async (input: RegisterInput) => {
     const existing = await prisma.user.findUnique({
         where: {
@@ -31,6 +34,7 @@ export const login=async (input :LoginInput)=>{
         throw new AppError (401, "INVALID_CREDENTIALS" ,"Invalid email or password")
     }
     const token =signToken(user.id,user.role)
+    sendLoginMail(user.email, user.firstName)
     return {
         token,
         user:{id:user.id,email:user.email , firstname:user.firstName ,lastname:user.lastName,role:user.role}
@@ -67,4 +71,5 @@ await prisma.user.update({
     },
     data:{passwordHash}
 })
+
 }
