@@ -1,0 +1,15 @@
+src/app.ts-ə əlavə et (import-lar faylın yuxarısına, app.use sətirləri digər route-ların yanına):
+
+import swaggerUi from "swagger-ui-express";
+import { openapi } from "./docs/openapi.js";
+import couponRoutes from "./routes/coupon.routes.js";
+import orderRoutes from "./routes/order.route.js";
+import adminOrderRoutes from "./routes/admin-order.routes.js";
+
+app.use("/docs", swaggerUi.serve, swaggerUi.setup(openapi));
+app.use("/coupons", couponRoutes);
+app.use("/orders", orderRoutes);
+app.use("/admin/orders", adminOrderRoutes);
+
+QEYD: /docs boş açılırsa, app.use("/docs", ...) sətrini app.use(helmet()) sətrindən ƏVVƏLƏ qoy.
+Köhnə order route import/mount sətirləri varsa, təkrar yazma, yalnız adları yuxarıdakılarla eyni et.

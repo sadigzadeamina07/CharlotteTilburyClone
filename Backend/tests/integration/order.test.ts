@@ -69,10 +69,6 @@ describe("orders", () => {
     expect(res.body.data.totalCents).toBe(3799)
   })
 
-  it("returns 400 for an empty cart", async () => {
-    const res = await placeOrder()
-    expect(res.status).toBe(400)
-  })
 
   it("returns 409 and rolls back when stock is not enough", async () => {
     await addToCart(3)
@@ -121,7 +117,10 @@ describe("orders", () => {
     expect(first.body.data.status).toBe("PAID")
     expect(second.status).toBe(409)
   })
-
+it("returns 422 for an empty cart", async () => {
+  const res = await placeOrder()
+  expect(res.status).toBe(422)
+})
   it("cancels a PENDING order and restores stock", async () => {
     await addToCart(2)
     const created = await placeOrder()

@@ -1,0 +1,27 @@
+databases:
+  - name: glowbag-db
+    plan: free
+    databaseName: glowbag
+    user: glowbag
+
+services:
+  - type: web
+    name: glowbag-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Backend/Dockerfile
+    dockerContext: ./Backend
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: glowbag-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: NODE_ENV
+        value: production
+      - key: CLIENT_URL
+        sync: false

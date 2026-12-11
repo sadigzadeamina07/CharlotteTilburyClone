@@ -27,6 +27,8 @@ app.get("/health",async (_req,res)=>{
         res.status(503).json({status:"error",db:"down"})
     }
 })
+import couponRoutes from "./routes/coupon.routes.js";
+app.use("/coupons", couponRoutes);
 app.use("/docs", swaggerUi.serve, swaggerUi.setup(openapi));
 app.get("/docs.json", (_req, res) => res.json(openapi));
 app.use("/orders", orderRoutes);

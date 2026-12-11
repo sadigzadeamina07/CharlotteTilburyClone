@@ -1,13 +1,15 @@
 import { Router } from "express";
-import * as controller from "../controllers/order.controller.js";
 import { auth } from "../middleware/auth.js";
+import * as orderController from "../controllers/order.controller.js";
 
 const router = Router();
 
-router.post("/", auth, controller.create);
-router.get("/", auth, controller.list);
-router.get("/:id", auth, controller.getOne);
-router.post("/:id/pay", auth, controller.pay);
-router.post("/:id/cancel", auth, controller.cancel);
+router.use(auth);
+
+router.post("/", orderController.create);
+router.get("/", orderController.list);
+router.get("/:id", orderController.getOne);
+router.post("/:id/pay", orderController.pay);
+router.post("/:id/cancel", orderController.cancel);
 
 export default router;

@@ -1,21 +1,25 @@
-
 import { z } from "zod";
 
 export const createOrderSchema = z.object({
   shippingAddress: z.object({
-    fullName: z.string().trim().min(1),
-    line1: z.string().trim().min(1),
-    line2: z.string().trim().optional(),
-    city: z.string().trim().min(1),
-    postalCode: z.string().trim().min(1),
-    country: z.string().trim().min(1),
+    fullName: z.string().trim().min(2).max(100),
+    line1: z.string().trim().min(3).max(200),
+    line2: z.string().trim().max(200).optional(),
+    city: z.string().trim().min(2).max(100),
+    postalCode: z.string().trim().min(2).max(20),
+    country: z.string().trim().min(2).max(100),
+    phone: z.string().trim().max(30).optional(),
   }),
-});
-export const listOrdersQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(50).default(10),
-  status: z.enum(["PENDING", "PAID", "CANCELLED"]).optional(),
+  couponCode: z.string().trim().min(1).max(30).optional(),
 });
 
-export type ListOrdersQuery = z.infer<typeof listOrdersQuerySchema>;
+export const listOrderQuerySchema = z.object({
+  status: z.enum(["PENDING", "PAID", "CANCELLED"]).optional(),
+  sort: z.enum(["createdAt", "totalCents"]).default("createdAt"),
+  order: z.enum(["asc", "desc"]).default("desc"),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(10),
+});
+
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
+export type ListOrderQuery = z.infer<typeof listOrderQuerySchema>;
