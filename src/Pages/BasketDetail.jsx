@@ -32,6 +32,7 @@ function BasketDetail() {
   const [checkoutError, setCheckoutError] = useState("")
   const [createdOrder, setCreatedOrder] = useState(null)
   const [promoInput, setPromoInput] = useState("")
+  const [giftMessage, setGiftMessage] = useState("")
   const [couponCode, setCouponCode] = useState("")
   const [coinChoice, setCoinChoice] = useState(0)
   const [loyalty, setLoyalty] = useState(null)
@@ -437,10 +438,15 @@ function BasketDetail() {
                             placeholder="Enter gift card"
                             className="flex-1 bg-transparent px-4 text-[14px] outline-none text-[#340c0c] placeholder:text-gray-400"
                           />
-                          <button className="text-[#340c0c] px-6 text-[12px] font-bold   uppercase hover:bg-[#f9f8f6]   border-l border-[#340c0c]">
+                          <button
+                            type="button"
+                            onClick={() => setGiftMessage("Gift cards are coming soon. Use a promo code instead.")}
+                            className="text-[#340c0c] px-6 text-[12px] font-bold   uppercase hover:bg-[#f9f8f6]   border-l border-[#340c0c]"
+                          >
                             APPLY
                           </button>
                         </div>
+                        {giftMessage && <p className="text-xs text-[#6e1e2d] mt-2">{giftMessage}</p>}
                       </div>
                     )}
                   </div>
