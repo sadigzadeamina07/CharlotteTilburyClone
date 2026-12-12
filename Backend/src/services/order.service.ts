@@ -1,13 +1,26 @@
 import { prisma } from "../lib/prisma.js";
 import { AppError } from "../errors/app-error.js";
 import { applyCoupon } from "./coupon-apply.js";
+import { resolveShippingAddress } from "./address.js";
+import {
+  coinDiscountFor,
+  earnCoins,
+  getTier,
+  hasFreeShipping,
+  redeemCoins,
+  refundCoins,
+} from "./loyalty.js";
 import type { CreateOrderInput, ListOrderQuery } from "../schemas/order.schema.js";
 
 const FREE_SHIPPING_FROM_CENTS = 5000;
 const SHIPPING_CENTS = 599;
 
 export async function createOrder(userId: number, input: CreateOrderInput) {
-  // $transaction: içəridə xəta atılsa, hər şey (stok, kupon) geri qayıdır
+  // ünvan: ya body-dəki shippingAddress, ya da saxlanmış addressId (sahiblik yoxlanır)
+  const shippingAddress =
+    input.shippingAddress ?? (await resolveShippingAddress(userId, input.addressId!));
+
+  // $transaction: içəridə xəta atılsa, hər şey (stok, kupon, coin) geri qayıdır
   return prisma.$transaction(async (tx) => {
     const cartItems = await tx.cartItem.findMany({
       where: { userId },
@@ -42,18 +55,30 @@ export async function createOrder(userId: number, input: CreateOrderInput) {
       couponId = applied.couponId;
     }
 
-    const shippingCents = subtotalCents >= FREE_SHIPPING_FROM_CENTS ? 0 : SHIPPING_CENTS;
-    const totalCents = subtotalCents - discountCents + shippingCents;
+    // coin endirimi (0/150/300); kuponla birlikdə sifariş məbləğindən çox ola bilməz
+    const coinsUsed = input.useCoins ?? 0;
+    const coinDiscountCents = coinDiscountFor(coinsUsed);
+    if (coinDiscountCents > subtotalCents - discountCents) {
+      throw new AppError(422, "COINS_EXCEED_ORDER", "Coin discount exceeds order amount");
+    }
+
+    // SILVER / ROSE_GOLD: həmişə pulsuz çatdırılma
+    const tier = await getTier(tx, userId);
+    const shippingCents =
+      subtotalCents >= FREE_SHIPPING_FROM_CENTS || hasFreeShipping(tier) ? 0 : SHIPPING_CENTS;
+    const totalCents = subtotalCents - discountCents - coinDiscountCents + shippingCents;
 
     const order = await tx.order.create({
       data: {
         userId,
-        shippingAddress: input.shippingAddress, // snapshot
+        shippingAddress, // snapshot
         subtotalCents,
         discountCents,
         shippingCents,
         totalCents,
         couponId,
+        coinsUsed,
+        loyaltyDiscountCents: coinDiscountCents,
         items: {
           create: cartItems.map((i) => ({
             productId: i.productId,
@@ -64,6 +89,9 @@ export async function createOrder(userId: number, input: CreateOrderInput) {
       },
       include: { items: true },
     });
+
+    // order.id lazımdır, ona görə yaradılandan sonra; coin çatmırsa 422 -> hamısı rollback
+    await redeemCoins(tx, userId, coinsUsed, order.id);
 
     await tx.cartItem.deleteMany({ where: { userId } });
     return order;
@@ -127,33 +155,33 @@ export async function cancelOrder(userId: number, id: number) {
         data: { usedCount: { decrement: 1 } },
       });
     }
+    await refundCoins(tx, id); // istifadə olunan coinlər geri qayıdır
     return tx.order.findUnique({ where: { id }, include: { items: true } });
   });
 }
 
-export async function markOrderPaid(id: number) {
-  const updated = await prisma.order.updateMany({
-    where: { id, status: "PENDING" },
-    data: { status: "PAID" },
+// user pay və admin pay eyni məntiqi paylaşır: PENDING -> PAID + coin qazanma (bir transaction-da)
+async function payOrderById(id: number) {
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.order.updateMany({
+      where: { id, status: "PENDING" },
+      data: { status: "PAID" },
+    });
+    if (updated.count === 0) {
+      const exists = await tx.order.findUnique({ where: { id } });
+      if (!exists) throw new AppError(404, "NOT_FOUND", "Order not found");
+      throw new AppError(409, "ORDER_NOT_PAYABLE", "Only PENDING orders can be paid");
+    }
+    const order = await tx.order.findUniqueOrThrow({ where: { id }, include: { items: true } });
+    await earnCoins(tx, order.userId, order.id, order.totalCents);
+    return order;
   });
-  if (updated.count === 0) {
-    const exists = await prisma.order.findUnique({ where: { id } });
-    if (!exists) throw new AppError(404, "NOT_FOUND", "Order not found");
-    throw new AppError(409, "ORDER_NOT_PAYABLE", "Only PENDING orders can be paid");
-  }
-  return prisma.order.findUnique({ where: { id }, include: { items: true } });
 }
+
+export const markOrderPaid = (id: number) => payOrderById(id);
 
 export async function payMyOrder(userId: number, id: number) {
   const order = await prisma.order.findFirst({ where: { id, userId } });
   if (!order) throw new AppError(404, "NOT_FOUND", "Order not found");
-
-  const updated = await prisma.order.updateMany({
-    where: { id, status: "PENDING" },
-    data: { status: "PAID" },
-  });
-  if (updated.count === 0) {
-    throw new AppError(409, "ORDER_NOT_PAYABLE", "Only PENDING orders can be paid");
-  }
-  return prisma.order.findUnique({ where: { id }, include: { items: true } });
+  return payOrderById(id);
 }
