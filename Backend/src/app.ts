@@ -11,6 +11,7 @@ import { wishlistRouter } from "./routes/wishlist.routes.js";
 import orderRoutes from "./routes/order.route.js";
 import cartRoutes from "./routes/cart.routes.js";
 import couponRoutes from "./routes/coupon.routes.js";
+import adminOrderRoutes from "./routes/admin-order.routes.js";
 import swaggerUi from "swagger-ui-express";
 import { openapi } from "./docs/openapi.js";
 // ---- yeni ----
@@ -21,18 +22,27 @@ import categoryManageRoutes from "./routes/category-manage.js";
 import addressRoutes from "./routes/address.js";
 import beautyProfileRoutes from "./routes/beauty-profile.js";
 import loyaltyRoutes from "./routes/loyalty.js";
-import adminOrderRoutes from "./routes/admin-order.routes.js";
+
 export const app = express();
 
 app.set("trust proxy", 1); // Render proxy arxasında düzgün IP (rate limit üçün)
 // cross-origin: /uploads şəkilləri frontend-də (başqa port/domen) görünsün
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 
-// lokalda istənilən localhost portuna icazə ver, productionda yalnız CLIENT_URL
+// CORS: brauzer origin-i CLIENT_URL ilə TAM eyni olmalıdır (sonda "/" olmadan)
+const clientUrl = env.CLIENT_URL.replace(/\/$/, "");
+// lokalda istənilən localhost portu
 const localhost = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/;
+// Vercel preview ünvanları (git-main və hər deploy üçün ayrı ünvan yaranır)
+const vercelPreview =
+  /^https:\/\/charlotte-tilbury-clone-[a-z0-9-]*-amina-sadigzades-projects\.vercel\.app$/;
+
 app.use(
   cors({
-    origin: env.NODE_ENV === "production" ? env.CLIENT_URL : [env.CLIENT_URL, localhost],
+    origin:
+      env.NODE_ENV === "production"
+        ? [clientUrl, vercelPreview]
+        : [clientUrl, localhost, vercelPreview],
   }),
 );
 app.use(express.json());
@@ -46,7 +56,6 @@ app.get("/health", async (_req, res) => {
   }
 });
 
-app.use("/admin/orders", adminOrderRoutes);
 app.use("/docs", swaggerUi.serve, swaggerUi.setup(openapi));
 app.get("/docs.json", (_req, res) => res.json(openapi));
 app.use("/uploads", express.static(UPLOAD_DIR));
@@ -56,6 +65,7 @@ app.use("/auth", Authrouter);
 
 app.use("/coupons", couponRoutes);
 app.use("/orders", orderRoutes);
+app.use("/admin/orders", adminOrderRoutes);
 app.use("/cart", cartRoutes);
 app.use("/wishlist", wishlistRouter);
 
