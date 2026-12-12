@@ -557,7 +557,7 @@ function BasketDetail() {
                       Checkout | {formatPrice(totalAfterDiscount, selectedCountry)}
                     </span>
                   </button>
-                  <button className="w-full bg-white border border-[#d6cece] py-3 flex justify-center items-center hover:bg-[#f9f8f6]   shadow-sm">
+                  <button type="button" disabled title="Coming soon" className="w-full bg-white border border-[#d6cece] py-3 flex justify-center items-center shadow-sm opacity-50 cursor-not-allowed">
                     <img
                       src="/assets/img/Google_Pay_Logo.svg"
                       alt="Google Pay"
