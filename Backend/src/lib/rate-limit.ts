@@ -1,4 +1,4 @@
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 
 type Opts = { windowMs: number; max: number; skip?: () => boolean };
 
@@ -21,5 +21,5 @@ export function createLimiter({ windowMs, max, skip }: Opts) {
 export const loginLimiter = createLimiter({
   windowMs: 15 * 60 * 1000,
   max: 10,
-  skip: () => process.env.NODE_ENV === "test",
+  skip: () => process.env.NODE_ENV === "test" || process.env.VITEST === "true",
 });

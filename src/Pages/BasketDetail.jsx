@@ -31,6 +31,12 @@ function BasketDetail() {
   const [checkoutSubmitting, setCheckoutSubmitting] = useState(false)
   const [checkoutError, setCheckoutError] = useState("")
   const [createdOrder, setCreatedOrder] = useState(null)
+  const [promoInput, setPromoInput] = useState("")
+  const [couponCode, setCouponCode] = useState("")
+  const [coinChoice, setCoinChoice] = useState(0)
+  const [loyalty, setLoyalty] = useState(null)
+  const [savedAddresses, setSavedAddresses] = useState([])
+  const [saveAddress, setSaveAddress] = useState(false)
   const [shippingAddress, setShippingAddress] = useState({
     fullName: "",
     line1: "",
@@ -58,6 +64,26 @@ function BasketDetail() {
       return
     }
     setCheckoutOpen(true)
+    api.get("/loyalty").then((r) => setLoyalty(r.data?.data)).catch(() => {})
+    api.get("/addresses").then((r) => setSavedAddresses(r.data?.data || [])).catch(() => {})
+  }
+
+  const COIN_OPTIONS = [
+    { coins: 150, off: 5 },
+    { coins: 300, off: 10 },
+  ]
+
+  const applySavedAddress = (id) => {
+    const a = savedAddresses.find((x) => String(x.id) === id)
+    if (!a) return
+    setShippingAddress({
+      fullName: a.fullName,
+      line1: a.line1,
+      line2: a.line2 || "",
+      city: a.city,
+      postalCode: a.postalCode,
+      country: a.country,
+    })
   }
 
   const handlePlaceOrder = async (e) => {
@@ -76,9 +102,17 @@ function BasketDetail() {
           postalCode: shippingAddress.postalCode.trim(),
           country: shippingAddress.country.trim(),
         },
+        ...(couponCode ? { couponCode } : {}),
+        ...(coinChoice ? { useCoins: coinChoice } : {}),
       }
       const res = await api.post("/orders", payload)
       setCreatedOrder(res.data?.data)
+      if (saveAddress) {
+        api.post("/addresses", payload.shippingAddress).catch(() => {})
+      }
+      setCouponCode("")
+      setPromoInput("")
+      setCoinChoice(0)
       clearBasket()
       refreshProducts()
     } catch (err) {
@@ -359,12 +393,23 @@ function BasketDetail() {
                           <input
                             type="text"
                             placeholder="Enter code"
+                            value={promoInput}
+                            onChange={(e) => setPromoInput(e.target.value)}
                             className="flex-1 bg-transparent px-4 text-[14px] outline-none text-[#340c0c] placeholder:text-gray-400"
                           />
-                          <button className="text-[#340c0c] px-6 text-[12px] font-bold   uppercase hover:bg-[#f9f8f6]   border-l border-[#340c0c]">
+                          <button
+                            type="button"
+                            onClick={() => setCouponCode(promoInput.trim().toUpperCase())}
+                            className="text-[#340c0c] px-6 text-[12px] font-bold   uppercase hover:bg-[#f9f8f6]   border-l border-[#340c0c]"
+                          >
                             APPLY
                           </button>
                         </div>
+                        {couponCode && (
+                          <p className="text-xs text-[#340c0c] mt-2">
+                            Code <strong>{couponCode}</strong> will be applied at checkout.
+                          </p>
+                        )}
                       </div>
                     )}
                   </div>
@@ -505,6 +550,18 @@ function BasketDetail() {
                     <span>Subtotal</span>
                     <span>{formatPrice((createdOrder.subtotalCents || 0) / 100, selectedCountry)}</span>
                   </div>
+                  {createdOrder.discountCents > 0 && (
+                    <div className="flex justify-between">
+                      <span>Coupon discount</span>
+                      <span>-{formatPrice(createdOrder.discountCents / 100, selectedCountry)}</span>
+                    </div>
+                  )}
+                  {createdOrder.loyaltyDiscountCents > 0 && (
+                    <div className="flex justify-between">
+                      <span>Loyalty coins ({createdOrder.coinsUsed})</span>
+                      <span>-{formatPrice(createdOrder.loyaltyDiscountCents / 100, selectedCountry)}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between">
                     <span>Shipping</span>
                     <span>
@@ -545,6 +602,21 @@ function BasketDetail() {
                 <h2 className="font-optima text-xl uppercase text-[#340c0c] mb-1">
                   Shipping Address
                 </h2>
+                {savedAddresses.length > 0 && (
+                  <select
+                    defaultValue=""
+                    onChange={(e) => applySavedAddress(e.target.value)}
+                    className="border border-[#d6cece] px-3 py-2.5 text-sm outline-none focus:border-[#340c0c] bg-white"
+                  >
+                    <option value="">Use a saved address</option>
+                    {savedAddresses.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.fullName}, {a.line1}, {a.city}
+                        {a.isDefault ? " (default)" : ""}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 {checkoutError && (
                   <p className="text-xs text-[#6e1e2d] bg-[#fde8e0] p-2.5">
                     {checkoutError}
@@ -599,6 +671,32 @@ function BasketDetail() {
                   required
                   className="border border-[#d6cece] px-3 py-2.5 text-sm outline-none focus:border-[#340c0c]"
                 />
+                <label className="flex items-center gap-2 text-xs text-[#340c0c]">
+                  <input type="checkbox" checked={saveAddress} onChange={(e) => setSaveAddress(e.target.checked)} />
+                  Save this address for next time
+                </label>
+                {loyalty && loyalty.coinBalance >= 150 && (
+                  <div className="text-xs text-[#340c0c] border border-[#eae6e6] p-3">
+                    <p className="font-bold uppercase mb-2">Use loyalty coins ({loyalty.coinBalance} available)</p>
+                    <div className="flex flex-wrap gap-3">
+                      <label className="flex items-center gap-1.5">
+                        <input type="radio" name="coins" checked={coinChoice === 0} onChange={() => setCoinChoice(0)} />
+                        None
+                      </label>
+                      {COIN_OPTIONS.filter((o) => loyalty.coinBalance >= o.coins).map((o) => (
+                        <label key={o.coins} className="flex items-center gap-1.5">
+                          <input type="radio" name="coins" checked={coinChoice === o.coins} onChange={() => setCoinChoice(o.coins)} />
+                          {o.coins} coins = {formatPrice(o.off, selectedCountry)} off
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {couponCode && (
+                  <p className="text-xs text-[#340c0c]">
+                    Promo code <strong>{couponCode}</strong> will be applied.
+                  </p>
+                )}
                 <button
                   type="submit"
                   disabled={checkoutSubmitting}

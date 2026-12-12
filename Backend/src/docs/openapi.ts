@@ -72,7 +72,7 @@ const orderListParams = [
 export const openapi: Record<string, any> = {
   openapi: "3.0.3",
   info: {
-    title: "GlowBag API",
+    title: "Charlotte Tilbury Clone API",
     version: "1.0.0",
     description:
       "Cosmetics online store backend. Money is always an integer in cents (32.00$ = 3200). Errors: { error: { code, message } }.",
