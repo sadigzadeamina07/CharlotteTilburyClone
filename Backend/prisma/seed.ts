@@ -30,5 +30,34 @@ for (const [categoryName, path] of files) {
   }
 }
 
+// eGift Card məhsulları (səbətə və sifarişə adi məhsul kimi düşür)
+const giftCategory = await prisma.category.upsert({
+  where: { name: "Gift Cards" },
+  update: {},
+  create: { name: "Gift Cards" },
+});
+for (const value of [10, 25, 50, 75, 100]) {
+  const name = `eGift Card £${value}`;
+  if (await prisma.product.findFirst({ where: { name } })) continue;
+  await prisma.product.create({
+    data: {
+      name,
+      description: "Digital gift card",
+      price: value * 100,
+      stock: 999,
+      categoryId: giftCategory.id,
+    },
+  });
+}
+
+// Kuponlar (type: PERCENT = faiz, FIXED = sentlə; code həmişə böyük hərflə)
+const coupons = [
+  { code: "DARLING15", type: "PERCENT", value: 15, minSubtotalCents: 0 },
+  { code: "WELCOME5", type: "FIXED", value: 500, minSubtotalCents: 3000 },
+] as const;
+for (const c of coupons) {
+  await prisma.coupon.upsert({ where: { code: c.code }, update: {}, create: { ...c } });
+}
+
 console.log("Məhsul sayı:", await prisma.product.count());
 await prisma.$disconnect();

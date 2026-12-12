@@ -105,6 +105,7 @@ export const DataProvider = ({ children }) => {
       for (const bp of allBackendProducts) {
         const key = (bp.name || "").trim().toLowerCase()
         if (!key || knownTitles.has(key)) continue
+        if (key.startsWith("egift card")) continue // gift card ana səhifədə görünməsin
         knownTitles.add(key)
         extraBestSellers.push({
           id: `db-${bp.id}`,

@@ -1,5 +1,7 @@
-import React, { useState } from "react"
+import React, { useEffect, useState } from "react"
 import { useProduct } from "../Context/DataContext"
+import { useBasket } from "../Context/BasketContext"
+import { api } from "../api/client"
 
 const IMG = "/assets/img/egift"
 // Dəyərlər GBP ilə (formatPrice seçilmiş ölkənin valyutasına çevirir)
@@ -13,6 +15,9 @@ const inputCls = "w-full h-[55px] border border-[#c9c9c9] px-4 bg-white outline-
 
 export default function EGiftCard() {
   const { formatPrice, selectedCountry } = useProduct()
+  const { addToBasket } = useBasket()
+  const [giftProducts, setGiftProducts] = useState([]) // backend-dəki "eGift Card £X" məhsulları
+  const [addError, setAddError] = useState("")
   const [form, setForm] = useState({
     value: 25,
     recipientName: "",
@@ -23,6 +28,13 @@ export default function EGiftCard() {
   })
   const [touched, setTouched] = useState(false)
   const [added, setAdded] = useState(null)
+
+  useEffect(() => {
+    api
+      .get("/products", { params: { search: "eGift Card", limit: 50 } })
+      .then((res) => setGiftProducts(res.data?.data || []))
+      .catch(() => setGiftProducts([]))
+  }, [])
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
 
@@ -36,11 +48,26 @@ export default function EGiftCard() {
   const isValid = Object.keys(errors).length === 0
   const show = (key) => touched && errors[key]
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     setTouched(true)
+    setAddError("")
     if (!isValid) return
-    // Hazırda yalnız frontend: backend-də gift card modeli yoxdur
+    // backend məhsulu: price sentlə (25 GBP = 2500)
+    const product = giftProducts.find((p) => p.price === form.value * 100)
+    if (!product) {
+      setAddError("eGift cards are not available right now")
+      return
+    }
+    await addToBasket({
+      id: `egift-${product.id}`,
+      backendId: product.id,
+      title: product.name,
+      subtitle: `For ${form.recipientName.trim()}`,
+      price: form.value,
+      stock: product.stock,
+      images: { main: `${IMG}/header.jpg`, hover: `${IMG}/header.jpg` },
+    })
     setAdded({ ...form })
     setForm({ value: 25, recipientName: "", recipientEmail: "", sendMode: "now", sendDate: "", message: "" })
     setTouched(false)
@@ -66,6 +93,7 @@ export default function EGiftCard() {
             <p className="text-lg">The Perfect gift for any make up lover</p>
           </div>
 
+          {addError && <p className="bg-[#fbe9e4] p-4 text-sm text-red-700">{addError}</p>}
           {added && (
             <p role="status" className="bg-[#fbe9e4] p-4 text-sm">
               eGift card ({formatPrice(added.value, selectedCountry)}) for {added.recipientName} was added to your bag.
