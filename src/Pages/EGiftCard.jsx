@@ -2,6 +2,20 @@ import React, { useEffect, useState } from "react"
 import { useProduct } from "../Context/DataContext"
 import { useBasket } from "../Context/BasketContext"
 import { api } from "../api/client"
+import GiftCardImage from "../Component/GiftCardImage"
+
+const DETAILS_KEY = "ct_gift_details"
+
+// alıcı məlumatı backend-də saxlanmır: productId üzrə brauzerdə saxlanır, səbətdə göstərilir
+function saveGiftDetails(productId, details) {
+  try {
+    const all = JSON.parse(localStorage.getItem(DETAILS_KEY) || "{}")
+    all[productId] = details
+    localStorage.setItem(DETAILS_KEY, JSON.stringify(all))
+  } catch {
+    // ignore storage errors
+  }
+}
 
 const IMG = "/assets/img/egift"
 // Dəyərlər GBP ilə (formatPrice seçilmiş ölkənin valyutasına çevirir)
@@ -18,6 +32,7 @@ export default function EGiftCard() {
   const { addToBasket } = useBasket()
   const [giftProducts, setGiftProducts] = useState([]) // backend-dəki "eGift Card £X" məhsulları
   const [addError, setAddError] = useState("")
+  const [submitting, setSubmitting] = useState(false)
   const [form, setForm] = useState({
     value: 25,
     recipientName: "",
@@ -59,18 +74,33 @@ export default function EGiftCard() {
       setAddError("eGift cards are not available right now")
       return
     }
-    await addToBasket({
-      id: `egift-${product.id}`,
-      backendId: product.id,
-      title: product.name,
-      subtitle: `For ${form.recipientName.trim()}`,
-      price: form.value,
-      stock: product.stock,
-      images: { main: `${IMG}/header.jpg`, hover: `${IMG}/header.jpg` },
-    })
-    setAdded({ ...form })
-    setForm({ value: 25, recipientName: "", recipientEmail: "", sendMode: "now", sendDate: "", message: "" })
-    setTouched(false)
+    setSubmitting(true)
+    try {
+      const giftDetails = {
+        recipientName: form.recipientName.trim(),
+        recipientEmail: form.recipientEmail.trim(),
+        sendDate: form.sendMode === "later" ? form.sendDate : "",
+        message: form.message.trim(),
+      }
+      saveGiftDetails(product.id, giftDetails)
+      // gözləmirik: səbət dərhal yenilənir, backend sinxronu arxa planda gedir
+      addToBasket({
+        id: `egift-${product.id}`,
+        backendId: product.id,
+        isGiftCard: true,
+        giftDetails,
+        title: product.name,
+        subtitle: `For ${giftDetails.recipientName}`,
+        price: form.value,
+        stock: product.stock,
+        images: { main: `${IMG}/card-blank.webp`, hover: `${IMG}/card-blank.webp` },
+      })
+      setAdded({ ...form })
+      setForm({ value: 25, recipientName: "", recipientEmail: "", sendMode: "now", sendDate: "", message: "" })
+      setTouched(false)
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -88,6 +118,8 @@ export default function EGiftCard() {
           noValidate
           className="bg-white max-w-[680px] mx-auto px-5 py-8 md:px-10 md:py-12 flex flex-col gap-6"
         >
+          <GiftCardImage label={formatPrice(form.value, selectedCountry)} className="w-full max-w-[360px] mx-auto" />
+
           <div>
             <h1 className="text-4xl uppercase">eGift Card</h1>
             <p className="text-lg">The Perfect gift for any make up lover</p>
@@ -150,12 +182,15 @@ export default function EGiftCard() {
                 </span>
               </label>
             ))}
-            {form.sendMode === "later" && (
-              <>
-                <input type="date" min={todayStr()} value={form.sendDate} onChange={set("sendDate")} className={inputCls} />
-                {show("sendDate") && <span className="text-sm text-red-700">{errors.sendDate}</span>}
-              </>
-            )}
+            <input
+              type="date"
+              min={todayStr()}
+              value={form.sendDate}
+              onChange={set("sendDate")}
+              disabled={form.sendMode !== "later"}
+              className={`${inputCls} disabled:bg-[#f5f5f5] disabled:text-[#999]`}
+            />
+            {form.sendMode === "later" && show("sendDate") && <span className="text-sm text-red-700">{errors.sendDate}</span>}
           </fieldset>
 
           <label className="flex flex-col gap-2 font-bold">
@@ -179,10 +214,10 @@ export default function EGiftCard() {
 
           <button
             type="submit"
-            disabled={!isValid}
+            disabled={!isValid || submitting}
             className="self-center w-full max-w-[445px] h-[55px] bg-[#340c0c] text-white uppercase font-bold tracking-wide disabled:bg-[#f0f0f0] disabled:text-[#999] disabled:cursor-not-allowed cursor-pointer"
           >
-            Add to bag
+            {submitting ? "Adding..." : "Add to bag"}
           </button>
 
           <p className="text-center text-sm">

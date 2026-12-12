@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import { Link, useNavigate, useLocation } from "react-router"
 import { useBasket } from "../Context/BasketContext"
 import { useProduct } from "../Context/DataContext"
@@ -43,6 +43,9 @@ export default function Header() {
   const [fade, setFade] = useState(true)
   const [isScrolled, setIsScrolled] = useState(false)
   const [menuTop, setMenuTop] = useState(135)
+  const headerRef = useRef(null)
+  // mega menu header-in real alt xəttindən başlasın (sabit 135/150 piksel yox)
+  const headerBottom = () => Math.round(headerRef.current?.getBoundingClientRect().bottom ?? 150)
   const [activeCategory, setActiveCategory] = useState(null)
   const [isOpen, setIsOpen] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
@@ -61,7 +64,7 @@ export default function Header() {
     const handleScroll = () => {
       const scrolled = window.scrollY > 40
       setIsScrolled(scrolled)
-      setMenuTop(scrolled ? 65 : 150 - window.scrollY)
+      setMenuTop(scrolled ? 65 : headerBottom())
     }
     
     window.addEventListener("scroll", handleScroll)
@@ -125,6 +128,7 @@ export default function Header() {
   }
 
   const handleMenuEnter = (category) => {
+    if (!isScrolled) setMenuTop(headerBottom())
     setActiveCategory(category)
     setIsOpen(true)
   }
@@ -287,7 +291,7 @@ export default function Header() {
   }
 
   return (
-    <header className="sticky top-0 left-0 w-full text-[#340c0c] z-[150] bg-white">
+    <header ref={headerRef} className="sticky top-0 left-0 w-full text-[#340c0c] z-[150] bg-white">
       
       <div className="bg-[#fde8e0] p-2">
         <div className="container max-w-[1470px] mx-auto">

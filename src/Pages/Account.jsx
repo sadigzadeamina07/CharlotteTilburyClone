@@ -15,7 +15,9 @@ export default function Account() {
   const { formatPrice, selectedCountry } = useProduct()
   const [params, setParams] = useSearchParams()
   const tab = params.get("tab") || "account"
-  const [view, setView] = useState("details") // details | orders | password
+  // view URL-də saxlanır (?view=orders), refresh-də itmir
+  const rawView = params.get("view")
+  const view = ["details", "orders", "password"].includes(rawView) ? rawView : "details"
   const [message, setMessage] = useState("")
   const [orders, setOrders] = useState([])
 
@@ -52,7 +54,9 @@ export default function Account() {
   }
 
   const show = (next) => {
-    setView(next)
+    const nextParams = new URLSearchParams(params)
+    nextParams.set("view", next)
+    setParams(nextParams, { replace: true })
     setMessage("")
   }
 

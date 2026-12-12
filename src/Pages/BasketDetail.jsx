@@ -8,6 +8,7 @@ import { useWishlist } from "../Context/WishlistContext"
 import { useProduct } from "../Context/DataContext"
 import { useAuth } from "../Context/AuthContext"
 import { api, getApiErrorMessage } from "../api/client"
+import GiftCardImage from "../Component/GiftCardImage"
 
 function BasketDetail() {
   useEffect(() => {
@@ -264,6 +265,11 @@ function BasketDetail() {
 
       
 
+              {basket.some((i) => i.isGiftCard) && (
+                <div className="border border-[#1a73e8] bg-[#f3f8ff] text-[#1a56b0] text-[14px] p-4 mb-4">
+                  <b>Please Note:</b> Your bag contains an eGift card that will be sent directly to the recipient via email
+                </div>
+              )}
               {basket.map((item, index) => {
                 const image =
                   item.selectedShade?.galleryImages?.[0] ||
@@ -286,6 +292,11 @@ function BasketDetail() {
                       <X size={30} strokeWidth={1} />
                     </button>
 
+                    {item.isGiftCard ? (
+                      <div className="w-24 md:w-32 shrink-0 self-start">
+                        <GiftCardImage label={formatPrice(itemPrice, selectedCountry)} />
+                      </div>
+                    ) : (
                     <Link
                       to={productPath}
                       state={{ product: item }}
@@ -297,11 +308,12 @@ function BasketDetail() {
                         className="w-full h-full object-contain    bg-white  hover:scale-105 duration-700"
                       />
                     </Link>
+                    )}
 
                     <div className="flex flex-col pr-8 flex-1 justify-between">
                       <div>
                         <Link
-                          to={productPath}
+                          to={item.isGiftCard ? "/egift-card" : productPath}
                           state={{ product: item }}
                           className="block group-hover:text-[#a06464]  "
                         >
@@ -315,6 +327,26 @@ function BasketDetail() {
                         <p className="text-[#340c0c] text-[14px] mb-4">
                           {formatPrice(itemPrice, selectedCountry)}
                         </p>
+                        {item.giftDetails && (
+                          <dl className="text-[13px] text-[#340c0c] mb-4 flex flex-col gap-2">
+                            <div>
+                              <dt className="font-bold">Recipient Name:</dt>
+                              <dd>{item.giftDetails.recipientName}</dd>
+                            </div>
+                            <div>
+                              <dt className="font-bold">Email Address:</dt>
+                              <dd className="break-all">{item.giftDetails.recipientEmail}</dd>
+                            </div>
+                            <div>
+                              <dt className="font-bold">Delivery Date:</dt>
+                              <dd>{item.giftDetails.sendDate || "Now"}</dd>
+                            </div>
+                            <div>
+                              <dt className="font-bold">Gift Message:</dt>
+                              <dd className="break-words">{item.giftDetails.message}</dd>
+                            </div>
+                          </dl>
+                        )}
                       </div>
 
                       <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 mt-2">

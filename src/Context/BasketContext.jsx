@@ -15,6 +15,15 @@ function loadGuestBasket() {
   }
 }
 
+// eGift Card alıcı məlumatı (EGiftCard səhifəsi yazır): { [productId]: {...} }
+function loadGiftDetails() {
+  try {
+    return JSON.parse(localStorage.getItem("ct_gift_details") || "{}")
+  } catch {
+    return {}
+  }
+}
+
 export function BasketProvider({ children }) {
   const { isAuthenticated } = useAuth()
   const { trending, bestSellers, findProductByBackendId } = useProduct()
@@ -55,6 +64,22 @@ export function BasketProvider({ children }) {
   const mapBackendCartItems = useCallback(
     (items) =>
       (items || []).map((entry) => {
+        if (/^egift card/i.test(entry.products?.name || "")) {
+          const giftDetails = loadGiftDetails()[entry.productId] || null
+          return {
+            id: `egift-${entry.productId}`,
+            backendId: entry.productId,
+            cartItemId: entry.id,
+            isGiftCard: true,
+            giftDetails,
+            title: entry.products.name,
+            subtitle: giftDetails ? `For ${giftDetails.recipientName}` : "Digital gift card",
+            price: Number(((entry.products.price || 0) / 100).toFixed(2)),
+            stock: entry.products.stock ?? 0,
+            images: { main: "/assets/img/egift/card-blank.webp", hover: "/assets/img/egift/card-blank.webp" },
+            quantity: entry.quantity,
+          }
+        }
         const match = findProductByBackendId(entry.productId, entry.products?.name)
         if (match) {
           return {

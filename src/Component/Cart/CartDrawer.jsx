@@ -3,6 +3,7 @@ import { useBasket } from "../../Context/BasketContext"
 import { useProduct } from "../../Context/DataContext"
 import useScrollLock from "../../hooks/useScrollLock"
 import { Link } from "react-router"
+import GiftCardImage from "../GiftCardImage"
 import { X, ShoppingBag, Minus, Plus } from "lucide-react"
 
 export default function CartDrawer() {
@@ -79,7 +80,11 @@ export default function CartDrawer() {
 
                 return (
                   <div key={`${item.id || item.title}-${idx}`} className="flex gap-4 py-4 border-b border-slate-200 relative group">
-                    <img src={displayImage} alt={item.title} className="w-20 h-24 object-contain bg-slate-50" />
+                    {item.isGiftCard ? (
+                      <GiftCardImage label={formatPrice(itemPrice, selectedCountry)} className="w-24 min-w-24 shrink-0 self-start" />
+                    ) : (
+                      <img src={displayImage} alt={item.title} className="w-20 h-24 object-contain bg-slate-50" />
+                    )}
 
                     <div className="flex flex-col justify-between flex-1">
                       <div>
@@ -88,6 +93,9 @@ export default function CartDrawer() {
                         </h3>
                         {shadeName && (
                           <p className="text-sm text-slate-500 mt-1 uppercase font-sans">{shadeName}</p>
+                        )}
+                        {item.giftDetails && (
+                          <p className="text-xs text-slate-500 mt-1 font-sans break-all">{item.giftDetails.recipientEmail}</p>
                         )}
                         <p className="text-sm font-semibold mt-1">
                           {formatPrice(itemPrice, selectedCountry)}

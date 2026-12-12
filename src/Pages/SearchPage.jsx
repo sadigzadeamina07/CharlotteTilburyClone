@@ -39,8 +39,8 @@ function SearchPage() {
 
   const suggestions = ["Blush", "Concealer", "Bronzer", "Foundation"]
 
-  // sorğuda "gift" olanda (gift card, egift, e-gift) eGift Card banneri göstərilir
-  const showGiftBanner = /gift/i.test(query)
+  // sorğu "gif", "gift", "egift", "e-gift" ilə başlayanda eGift Card banneri göstərilir
+  const showGiftBanner = /\b(e-?)?gif/i.test(query)
 
   
   const pages = []
@@ -98,9 +98,7 @@ function SearchPage() {
 
         {showGiftBanner && (
           <div className="bg-[#fafafa] mt-2 p-6 md:p-10 flex flex-col md:flex-row items-center gap-6 md:gap-12">
-            <div className="w-[180px] h-[112px] shrink-0 rounded-lg bg-gradient-to-br from-[#e8b9a4] via-[#c98a75] to-[#a86a58] shadow-md flex items-center justify-center text-white/80 font-optima text-5xl">
-              CT
-            </div>
+            <img src="/assets/img/egift/card.webp" alt="eGift Card" className="w-[180px] h-auto shrink-0" />
             <div className="text-center md:text-left">
               <h2 className="font-optima text-2xl md:text-3xl text-[#340c0c] mb-4">Give The Gift of Choice</h2>
               <p className="text-[#340c0c] mb-5">Shop e-Gift cards! The perfect gift everyone will adore!</p>
