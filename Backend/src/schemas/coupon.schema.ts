@@ -15,3 +15,7 @@ export const createCouponSchema = z
   });
 
 export type CreateCouponInput = z.infer<typeof createCouponSchema>;
+
+export const previewCouponQuerySchema = z.object({
+  code: z.string().trim().min(1).max(30),
+});

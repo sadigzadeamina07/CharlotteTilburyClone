@@ -5,6 +5,7 @@ import * as couponController from "../controllers/coupon.controller.js";
 
 const router = Router();
 
+router.get("/preview", auth, couponController.preview);
 router.post("/", auth, requireRole("ADMIN"), couponController.create);
 router.get("/", auth, requireRole("ADMIN"), couponController.list);
 

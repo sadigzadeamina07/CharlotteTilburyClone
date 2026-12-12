@@ -34,6 +34,8 @@ function BasketDetail() {
   const [promoInput, setPromoInput] = useState("")
   const [giftMessage, setGiftMessage] = useState("")
   const [couponCode, setCouponCode] = useState("")
+  const [promo, setPromo] = useState(null) // { code, discountCents } backend önizləməsi
+  const [promoError, setPromoError] = useState("")
   const [coinChoice, setCoinChoice] = useState(0)
   const [loyalty, setLoyalty] = useState(null)
   const [savedAddresses, setSavedAddresses] = useState([])
@@ -56,6 +58,39 @@ function BasketDetail() {
       country: prev.country || selectedCountry?.name || "United Kingdom",
     }))
   }, [user, selectedCountry])
+
+  // promo kodu backend yoxlayır (GET /coupons/preview), səbət dəyişəndə yenidən hesablanır
+  useEffect(() => {
+    if (!couponCode) {
+      setPromo(null)
+      setPromoError("")
+      return
+    }
+    if (!isAuthenticated) {
+      setPromo(null)
+      setPromoError("Log in to use a promo code")
+      return
+    }
+    let cancelled = false
+    api
+      .get("/coupons/preview", { params: { code: couponCode } })
+      .then((res) => {
+        if (cancelled) return
+        setPromo(res.data?.data)
+        setPromoError("")
+      })
+      .catch((err) => {
+        if (cancelled) return
+        setPromo(null)
+        setPromoError(getApiErrorMessage(err, "Invalid promo code"))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [couponCode, totalPrice, isAuthenticated])
+
+  const discount = promo ? promo.discountCents / 100 : 0
+  const totalAfterDiscount = Math.max(0, totalPrice - discount)
 
   const handleOpenCheckout = () => {
     setCheckoutError("")
@@ -103,7 +138,7 @@ function BasketDetail() {
           postalCode: shippingAddress.postalCode.trim(),
           country: shippingAddress.country.trim(),
         },
-        ...(couponCode ? { couponCode } : {}),
+        ...(promo ? { couponCode } : {}),
         ...(coinChoice ? { useCoins: coinChoice } : {}),
       }
       const res = await api.post("/orders", payload)
@@ -406,11 +441,12 @@ function BasketDetail() {
                             APPLY
                           </button>
                         </div>
-                        {couponCode && (
+                        {promo && (
                           <p className="text-xs text-[#340c0c] mt-2">
-                            Code <strong>{couponCode}</strong> will be applied at checkout.
+                            Code <strong>{promo.code}</strong> applied.
                           </p>
                         )}
+                        {promoError && <p className="text-xs text-red-700 mt-2">{promoError}</p>}
                       </div>
                     )}
                   </div>
@@ -460,6 +496,12 @@ function BasketDetail() {
                     </span>
                     <span>{formatPrice(totalPrice, selectedCountry)}</span>
                   </div>
+                  {promo && discount > 0 && (
+                    <div className="flex justify-between text-[#340c0c]">
+                      <span>Promo ({promo.code})</span>
+                      <span>-{formatPrice(discount, selectedCountry)}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between items-center uppercase  ">
                     <span>
                       <span className="normal-case text-[11px]">
@@ -479,7 +521,7 @@ function BasketDetail() {
                   </span>
                   <span className="text-[22px] font-optima font-bold">
                     
-                    {formatPrice(totalPrice, selectedCountry)}
+                    {formatPrice(totalAfterDiscount, selectedCountry)}
                   </span>
                 </div>
 
@@ -512,7 +554,7 @@ function BasketDetail() {
                       className="mr-3 opacity-80 group-hover:opacity-100   "
                     />
                     <span>
-                      Checkout | {formatPrice(totalPrice, selectedCountry)}
+                      Checkout | {formatPrice(totalAfterDiscount, selectedCountry)}
                     </span>
                   </button>
                   <button className="w-full bg-white border border-[#d6cece] py-3 flex justify-center items-center hover:bg-[#f9f8f6]   shadow-sm">
@@ -698,9 +740,9 @@ function BasketDetail() {
                     </div>
                   </div>
                 )}
-                {couponCode && (
+                {promo && (
                   <p className="text-xs text-[#340c0c]">
-                    Promo code <strong>{couponCode}</strong> will be applied.
+                    Promo code <strong>{promo.code}</strong> will be applied.
                   </p>
                 )}
                 <button
