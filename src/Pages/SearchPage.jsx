@@ -39,6 +39,9 @@ function SearchPage() {
 
   const suggestions = ["Blush", "Concealer", "Bronzer", "Foundation"]
 
+  // sorğuda "gift" olanda (gift card, egift, e-gift) eGift Card banneri göstərilir
+  const showGiftBanner = /gift/i.test(query)
+
   
   const pages = []
   for (let i = 1; i <= totalPages; i++) {
@@ -92,6 +95,24 @@ function SearchPage() {
             </button>
           ))}
         </div>
+
+        {showGiftBanner && (
+          <div className="bg-[#fafafa] mt-2 p-6 md:p-10 flex flex-col md:flex-row items-center gap-6 md:gap-12">
+            <div className="w-[180px] h-[112px] shrink-0 rounded-lg bg-gradient-to-br from-[#e8b9a4] via-[#c98a75] to-[#a86a58] shadow-md flex items-center justify-center text-white/80 font-optima text-5xl">
+              CT
+            </div>
+            <div className="text-center md:text-left">
+              <h2 className="font-optima text-2xl md:text-3xl text-[#340c0c] mb-4">Give The Gift of Choice</h2>
+              <p className="text-[#340c0c] mb-5">Shop e-Gift cards! The perfect gift everyone will adore!</p>
+              <Link
+                to="/egift-card"
+                className="inline-block border border-[#340c0c] px-6 py-3 text-[14px] font-bold uppercase text-[#340c0c] hover:bg-[#340c0c] hover:text-white transition-colors"
+              >
+                Shop now
+              </Link>
+            </div>
+          </div>
+        )}
 
         
         <div className="flex justify-between items-center mt-4 mb-6 pb-2 gap-4 px-1">
