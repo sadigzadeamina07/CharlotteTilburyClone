@@ -255,7 +255,7 @@ export const menuData = [
           { name: "Gifts By Price", url: "/home" },
           { name: "Shop By Category", url: "/home" },
           { name: "Perfectly Packaged Gift Sets", url: "/home" },
-          { name: "E-Gift Cards", url: "/home" },
+          { name: "E-Gift Cards", url: "/egift-card" },
           { name: "Gift Wrapping & Engraving", url: "/home" },
           { name: "Gift A 1:1 Online Beauty Consultation", url: "/home" },
         ],
