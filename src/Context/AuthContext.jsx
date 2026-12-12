@@ -33,17 +33,26 @@ export function AuthProvider({ children }) {
       setUser(null)
       return null
     }
-    try {
-      const res = await api.get("/auth/me")
-      const normalized = normalizeUser(res.data?.data)
-      setUser(normalized)
-      return normalized
-    } catch {
-      logout()
-      return null
-    } finally {
-      setAuthLoading(false)
+    // 3 cəhd: Render free plan yuxudan oyananda ilk sorğu gec cavab verir.
+    // Token YALNIZ server 401 deyəndə silinir; şəbəkə/timeout/CORS xətasında qalır.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const res = await api.get("/auth/me")
+        const normalized = normalizeUser(res.data?.data)
+        setUser(normalized)
+        setAuthLoading(false)
+        return normalized
+      } catch (err) {
+        if (err?.response?.status === 401) {
+          logout()
+          setAuthLoading(false)
+          return null
+        }
+        await new Promise((resolve) => setTimeout(resolve, 3000))
+      }
     }
+    setAuthLoading(false)
+    return null
   }, [logout])
 
   useEffect(() => {

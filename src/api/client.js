@@ -7,7 +7,7 @@ export const TOKEN_STORAGE_KEY = "ct_token"
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 10000,
+  timeout: 30000, // Render free plan yuxudan oyananda 30+ san çəkə bilər,
   headers: {
     "Content-Type": "application/json",
   },
