@@ -49,7 +49,8 @@ export function BasketProvider({ children }) {
   }, [basketOpen])
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    // logout anında hesabın səbətini "qonaq səbəti"nə köçürmə (wasAuthenticatedRef hələ true-dur)
+    if (!isAuthenticated && !wasAuthenticatedRef.current) {
       try {
         localStorage.setItem(GUEST_BASKET_KEY, JSON.stringify(basket))
       } catch {
@@ -195,7 +196,10 @@ export function BasketProvider({ children }) {
     } else if (!isAuthenticated && wasAuthenticatedRef.current) {
       wasAuthenticatedRef.current = false
       mirrorReadyRef.current = false
-      setBasket(loadGuestBasket())
+      // logout: səbət boşalır (hesabın səbəti serverdə qalır, yenidən login olanda gəlir)
+      localStorage.removeItem(GUEST_BASKET_KEY)
+      setBasket([])
+      setBasketOpen(false)
     }
   }, [isAuthenticated, user?.id, fetchBackendCart, resolveBackendId])
 

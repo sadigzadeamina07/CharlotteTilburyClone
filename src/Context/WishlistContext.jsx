@@ -35,7 +35,8 @@ export function WishlistProvider({ children }) {
   const mirrorReadyRef = useRef(false)
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    // logout anında hesabın wishlist-ini "qonaq wishlist"inə köçürmə
+    if (!isAuthenticated && !wasAuthenticatedRef.current) {
       try {
         localStorage.setItem(GUEST_WISHLIST_KEY, JSON.stringify(wishlist))
       } catch {
@@ -152,7 +153,9 @@ export function WishlistProvider({ children }) {
     } else if (!isAuthenticated && wasAuthenticatedRef.current) {
       wasAuthenticatedRef.current = false
       mirrorReadyRef.current = false
-      setWishlist(loadGuestWishlist())
+      // logout: wishlist boşalır (hesabın wishlist-i serverdə qalır, yenidən login olanda gəlir)
+      localStorage.removeItem(GUEST_WISHLIST_KEY)
+      setWishlist([])
     }
   }, [isAuthenticated, user?.id, fetchBackendWishlist, resolveBackendId])
 
