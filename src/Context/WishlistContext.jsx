@@ -16,12 +16,23 @@ function loadGuestWishlist() {
   }
 }
 
+// login olmuş istifadəçinin wishlist-inin yerli surəti
+const mirrorKey = (userId) => `ct_wishlist_u${userId}`
+function loadMirror(userId) {
+  try {
+    return JSON.parse(localStorage.getItem(mirrorKey(userId)) || "[]")
+  } catch {
+    return []
+  }
+}
+
 export function WishlistProvider({ children }) {
   const [wishlist, setWishlist] = useState(loadGuestWishlist)
   const { removeFromBasket } = useBasket()
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, user } = useAuth()
   const { trending, bestSellers, findProductByBackendId } = useProduct()
   const wasAuthenticatedRef = useRef(false)
+  const mirrorReadyRef = useRef(false)
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -32,6 +43,15 @@ export function WishlistProvider({ children }) {
       }
     }
   }, [wishlist, isAuthenticated])
+
+  useEffect(() => {
+    if (!isAuthenticated || !user?.id || !mirrorReadyRef.current) return
+    try {
+      localStorage.setItem(mirrorKey(user.id), JSON.stringify(wishlist))
+    } catch {
+      // ignore storage errors
+    }
+  }, [wishlist, isAuthenticated, user?.id])
 
   const resolveBackendId = useCallback(
     (product) => {
@@ -76,9 +96,12 @@ export function WishlistProvider({ children }) {
     if (!isAuthenticated) return
     try {
       const res = await api.get("/wishlist")
-      setWishlist(mapBackendWishlist(res.data?.data || []))
+      const mapped = mapBackendWishlist(res.data?.data || [])
+      setWishlist(mapped)
+      return mapped
     } catch {
       // keep existing state if server unreachable
+      return null
     }
   }, [isAuthenticated, mapBackendWishlist])
 
@@ -100,14 +123,38 @@ export function WishlistProvider({ children }) {
           }
           localStorage.removeItem(GUEST_WISHLIST_KEY)
         }
-        await fetchBackendWishlist()
+        const serverItems = await fetchBackendWishlist()
+        const mirror = user?.id ? loadMirror(user.id) : []
+        if (!serverItems) {
+          if (mirror.length) setWishlist(mirror)
+        } else if (mirror.length) {
+          const have = new Set(serverItems.map((i) => i.backendId))
+          const missing = mirror.filter((i) => !have.has(resolveBackendId(i)))
+          for (const item of missing) {
+            const productId = resolveBackendId(item)
+            if (!productId) continue
+            try {
+              await api.post("/wishlist", { productId })
+            } catch {
+              // ignore individual restore errors
+            }
+          }
+          if (missing.length) {
+            const after = await fetchBackendWishlist()
+            const haveAfter = new Set((after || []).map((i) => i.backendId))
+            const leftover = missing.filter((i) => !haveAfter.has(resolveBackendId(i)))
+            if (leftover.length) setWishlist((prev) => [...prev, ...leftover])
+          }
+        }
+        mirrorReadyRef.current = true
       }
       syncGuestAndFetch()
     } else if (!isAuthenticated && wasAuthenticatedRef.current) {
       wasAuthenticatedRef.current = false
+      mirrorReadyRef.current = false
       setWishlist(loadGuestWishlist())
     }
-  }, [isAuthenticated, fetchBackendWishlist, resolveBackendId])
+  }, [isAuthenticated, user?.id, fetchBackendWishlist, resolveBackendId])
 
   useEffect(() => {
     if (!isAuthenticated) return

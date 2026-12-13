@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react"
 import { Link, useSearchParams } from "react-router"
-import { Package, User, Lock, Heart, LogOut } from "lucide-react"
+import { Package, User, Lock, Heart, LogOut, Eye, EyeOff } from "lucide-react"
 import { useAuth } from "../Context/AuthContext"
 import { useProduct } from "../Context/DataContext"
 import { api, getApiErrorMessage } from "../api/client"
@@ -9,6 +9,24 @@ import Loyalty from "./Loyalty"
 const input = "w-full border border-[#d6cece] px-4 py-3 outline-none focus:border-[#340c0c]"
 const button = "w-full border border-[#340c0c] py-3 uppercase cursor-pointer hover:bg-[#340c0c] hover:text-white"
 const link = "flex items-center gap-4 py-3 text-left cursor-pointer hover:underline"
+
+// şifrə sahəsi + göz düyməsi (göstər/gizlət)
+function PasswordInput({ name, minLength }) {
+  const [show, setShow] = useState(false)
+  return (
+    <span className="relative block">
+      <input type={show ? "text" : "password"} name={name} required minLength={minLength} className={`${input} pr-12`} />
+      <button
+        type="button"
+        onClick={() => setShow((v) => !v)}
+        aria-label={show ? "Hide password" : "Show password"}
+        className="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer"
+      >
+        {show ? <EyeOff size={18} strokeWidth={1.5} /> : <Eye size={18} strokeWidth={1.5} />}
+      </button>
+    </span>
+  )
+}
 
 export default function Account() {
   const { user, isAuthenticated, authLoading, setIsAccountOpen, logout, updateProfile, changePassword } = useAuth()
@@ -143,11 +161,11 @@ export default function Account() {
                 <p>10+ characters with a number, uppercase, lowercase and special character.</p>
                 <label>
                   Current password
-                  <input type="password" name="currentPassword" required className={input} />
+                  <PasswordInput name="currentPassword" />
                 </label>
                 <label>
                   New password
-                  <input type="password" name="newPassword" required minLength={10} className={input} />
+                  <PasswordInput name="newPassword" minLength={10} />
                 </label>
                 <button className={button}>Update password</button>
               </form>

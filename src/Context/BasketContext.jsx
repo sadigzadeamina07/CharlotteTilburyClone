@@ -24,14 +24,25 @@ function loadGiftDetails() {
   }
 }
 
+// login olmuş istifadəçinin səbətinin yerli surəti (backend yazılmasa belə itməsin)
+const mirrorKey = (userId) => `ct_basket_u${userId}`
+function loadMirror(userId) {
+  try {
+    return JSON.parse(localStorage.getItem(mirrorKey(userId)) || "[]")
+  } catch {
+    return []
+  }
+}
+
 export function BasketProvider({ children }) {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, user } = useAuth()
   const { trending, bestSellers, findProductByBackendId } = useProduct()
 
   const [basket, setBasket] = useState(loadGuestBasket)
   const [basketOpen, setBasketOpen] = useState(false)
   const [syncingBasket, setSyncingBasket] = useState(false)
   const wasAuthenticatedRef = useRef(false)
+  const mirrorReadyRef = useRef(false) // login sinxronu bitməmiş surəti əzməsin
 
   useEffect(() => {
     document.body.style.overflow = basketOpen ? "hidden" : "auto"
@@ -46,6 +57,15 @@ export function BasketProvider({ children }) {
       }
     }
   }, [basket, isAuthenticated])
+
+  useEffect(() => {
+    if (!isAuthenticated || !user?.id || !mirrorReadyRef.current) return
+    try {
+      localStorage.setItem(mirrorKey(user.id), JSON.stringify(basket))
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [basket, isAuthenticated, user?.id])
 
   const resolveBackendId = useCallback(
     (product) => {
@@ -110,9 +130,12 @@ export function BasketProvider({ children }) {
     try {
       const res = await api.get("/cart")
       const items = res.data?.data?.items || []
-      setBasket(mapBackendCartItems(items))
+      const mapped = mapBackendCartItems(items)
+      setBasket(mapped)
+      return mapped
     } catch {
       // keep existing state if server unreachable
+      return null
     } finally {
       setSyncingBasket(false)
     }
@@ -139,14 +162,42 @@ export function BasketProvider({ children }) {
           }
           localStorage.removeItem(GUEST_BASKET_KEY)
         }
-        await fetchBackendCart()
+        const serverItems = await fetchBackendCart()
+        // yerli surətdə olub backend-də olmayanları bərpa et
+        const mirror = user?.id ? loadMirror(user.id) : []
+        if (!serverItems) {
+          if (mirror.length) setBasket(mirror) // server əlçatan deyil
+        } else if (mirror.length) {
+          const have = new Set(serverItems.map((i) => i.backendId))
+          const missing = mirror.filter((i) => !have.has(resolveBackendId(i)))
+          for (const item of missing) {
+            const productId = resolveBackendId(item)
+            if (!productId) continue
+            try {
+              await api.post("/cart", {
+                productId,
+                quantity: Math.min(99, Math.max(1, Number(item.quantity) || 1)),
+              })
+            } catch {
+              // ignore individual restore errors
+            }
+          }
+          if (missing.length) {
+            const after = await fetchBackendCart()
+            const haveAfter = new Set((after || []).map((i) => i.backendId))
+            const leftover = missing.filter((i) => !haveAfter.has(resolveBackendId(i)))
+            if (leftover.length) setBasket((prev) => [...prev, ...leftover])
+          }
+        }
+        mirrorReadyRef.current = true
       }
       syncGuestAndFetch()
     } else if (!isAuthenticated && wasAuthenticatedRef.current) {
       wasAuthenticatedRef.current = false
+      mirrorReadyRef.current = false
       setBasket(loadGuestBasket())
     }
-  }, [isAuthenticated, fetchBackendCart, resolveBackendId])
+  }, [isAuthenticated, user?.id, fetchBackendCart, resolveBackendId])
 
   useEffect(() => {
     if (!isAuthenticated) return
