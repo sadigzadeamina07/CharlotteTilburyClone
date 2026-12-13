@@ -10,6 +10,15 @@ import { useAuth } from "../Context/AuthContext"
 import { api, getApiErrorMessage } from "../api/client"
 import GiftCardImage from "../Component/GiftCardImage"
 
+const COUPON_KEY = "ct_coupon" // tətbiq olunmuş kod refresh-də qalsın (endirim backend-dən yenidən hesablanır)
+const readCoupon = () => {
+  try {
+    return localStorage.getItem(COUPON_KEY) || ""
+  } catch {
+    return ""
+  }
+}
+
 function BasketDetail() {
   useEffect(() => {
   window.scrollTo({ top: 0, behavior: "instant" })
@@ -25,16 +34,16 @@ function BasketDetail() {
   } = useBasket()
   const { toggleWishlist, isInWishlist } = useWishlist()
   const { formatPrice, selectedCountry, convertPrice, refreshProducts } = useProduct()
-  const { user, isAuthenticated, setIsAccountOpen } = useAuth()
-  const [promoOpen, setPromoOpen] = useState(false)
+  const { user, isAuthenticated, authLoading, setIsAccountOpen } = useAuth()
+  const [promoOpen, setPromoOpen] = useState(() => !!readCoupon())
   const [giftOpen, setGiftOpen] = useState(false)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [checkoutSubmitting, setCheckoutSubmitting] = useState(false)
   const [checkoutError, setCheckoutError] = useState("")
   const [createdOrder, setCreatedOrder] = useState(null)
-  const [promoInput, setPromoInput] = useState("")
+  const [promoInput, setPromoInput] = useState(readCoupon)
   const [giftMessage, setGiftMessage] = useState("")
-  const [couponCode, setCouponCode] = useState("")
+  const [couponCode, setCouponCode] = useState(readCoupon)
   const [promo, setPromo] = useState(null) // { code, discountCents } backend önizləməsi
   const [promoError, setPromoError] = useState("")
   const [coinChoice, setCoinChoice] = useState(0)
@@ -60,8 +69,18 @@ function BasketDetail() {
     }))
   }, [user, selectedCountry])
 
+  useEffect(() => {
+    try {
+      if (couponCode) localStorage.setItem(COUPON_KEY, couponCode)
+      else localStorage.removeItem(COUPON_KEY)
+    } catch {
+      // ignore storage errors
+    }
+  }, [couponCode])
+
   // promo kodu backend yoxlayır (GET /coupons/preview), səbət dəyişəndə yenidən hesablanır
   useEffect(() => {
+    if (authLoading) return // refresh-də login yoxlanışı bitənə qədər gözlə
     if (!couponCode) {
       setPromo(null)
       setPromoError("")
@@ -88,7 +107,25 @@ function BasketDetail() {
     return () => {
       cancelled = true
     }
-  }, [couponCode, totalPrice, isAuthenticated])
+  }, [couponCode, totalPrice, isAuthenticated, authLoading])
+
+  // yeni kodu əvvəl yoxlayır: yanlışdırsa köhnə etibarlı kod və endirim qalır
+  const handleApplyPromo = async () => {
+    const code = promoInput.trim().toUpperCase()
+    if (!code) return
+    if (!isAuthenticated) {
+      setPromoError("Log in to use a promo code")
+      return
+    }
+    try {
+      const res = await api.get("/coupons/preview", { params: { code } })
+      setPromo(res.data?.data)
+      setCouponCode(code)
+      setPromoError("")
+    } catch (err) {
+      setPromoError(getApiErrorMessage(err, "Invalid promo code"))
+    }
+  }
 
   const discount = promo ? promo.discountCents / 100 : 0
   const totalAfterDiscount = Math.max(0, totalPrice - discount)
@@ -467,7 +504,7 @@ function BasketDetail() {
                           />
                           <button
                             type="button"
-                            onClick={() => setCouponCode(promoInput.trim().toUpperCase())}
+                            onClick={handleApplyPromo}
                             className="text-[#340c0c] px-6 text-[12px] font-bold   uppercase hover:bg-[#f9f8f6]   border-l border-[#340c0c]"
                           >
                             APPLY
@@ -475,7 +512,17 @@ function BasketDetail() {
                         </div>
                         {promo && (
                           <p className="text-xs text-[#340c0c] mt-2">
-                            Code <strong>{promo.code}</strong> applied.
+                            Code <strong>{promo.code}</strong> applied.{" "}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCouponCode("")
+                                setPromoInput("")
+                              }}
+                              className="underline cursor-pointer"
+                            >
+                              Remove
+                            </button>
                           </p>
                         )}
                         {promoError && <p className="text-xs text-red-700 mt-2">{promoError}</p>}
