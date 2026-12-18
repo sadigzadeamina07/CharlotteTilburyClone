@@ -4,7 +4,7 @@ import { removeUploadedFile } from "../lib/upload.js";
 import type { UpdateProductInput } from "../schemas/product-manage.js";
 
 export async function getProduct(id: number) {
-  const product = await prisma.product.findUnique({ where: { id }, include: { category: true } });
+const product = await prisma.product.findFirst({ where: { id, isActive: true }, include: { category: true } });
   if (!product) throw new AppError(404, "NOT_FOUND", "Product not found");
   return product;
 }

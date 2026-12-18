@@ -1,20 +1,14 @@
 FROM node:22-slim
-
-RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
-
+RUN apt-get update && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
 COPY package*.json ./
-RUN npm ci
+RUN npm ci --ignore-scripts
+RUN npm rebuild
 
 COPY . .
+# generate bazaya qoşulmur, bu ünvan yalnız build üçündür
+RUN DATABASE_URL="postgresql://build:build@localhost:5432/build" npx prisma generate
 
-# prisma generate bazaya qoşulmur, amma config DATABASE_URL tələb edə bilər
-RUN DATABASE_URL="postgresql://build:build@localhost:5432/build" npx prisma generate \
- && npm run build
-
-ENV NODE_ENV=production
 EXPOSE 4000
-
-# əvvəl migration-lar, sonra server
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/server.js"]
+CMD ["sh", "-c", "npx prisma migrate deploy && npx tsx src/server.ts"]

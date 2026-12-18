@@ -17,9 +17,12 @@ export function createLimiter({ windowMs, max, skip }: Opts) {
   });
 }
 
-// 15 dəqiqədə 10 cəhd. Testlərdə söndürülür (çox login edirik).
-export const loginLimiter = createLimiter({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  skip: () => process.env.NODE_ENV === "test" || process.env.VITEST === "true",
-});
+// 15 dəqiqədə 10 cəhd. Hər çağırışda ayrıca sayğac. Testlərdə söndürülür.
+export const authLimiter = () =>
+  createLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    skip: () => process.env.NODE_ENV === "test" || process.env.VITEST === "true",
+  });
+
+export const loginLimiter = authLimiter();
