@@ -1,98 +1,92 @@
-<div align="center">
-  <img src="https://i.pinimg.com/originals/cf/14/b4/cf14b4ec37f1e737190de6b343cb6ff4.gif" width="100%" height="150" style="border-radius: 15px; object-fit: cover;" alt="coquette-banner"/>
-  <h1 style="margin: 10px 0;"><span style="color: #ff69b4;">🎀</span> <span style="color: #ff1493;">𝒷𝑒𝒶𝓊𝓉𝓎</span> <span style="color: #ff69b4;">&</span> <span style="color: #ff1493;">𝒸𝑜𝓈𝓂𝑒𝓉𝒾𝒸𝓈</span> <span style="color: #ff69b4;">🎀</span></h1>
-  <p style="margin: 0;"><b><i style="color: #d87093;">A premium Charlotte Tilbury inspired full-stack platform 🍓💋</i></b> &nbsp; | &nbsp; <b><i style="color: #c71585;">Premium lüks kosmetika platforması 🦢🩰</i></b></p>
-  <p style="margin: 10px 0;">
-    <img src="https://img.shields.io/badge/React_v19-FF1493?style=for-the-badge&logo=react&logoColor=white" />
-    <img src="https://img.shields.io/badge/Tailwind_CSS-FF69B4?style=for-the-badge&logo=tailwind-css&logoColor=white" />
-    <img src="https://img.shields.io/badge/Vite-DB7093?style=for-the-badge&logo=vite&logoColor=white" />
-    <img src="https://img.shields.io/badge/Swiper-C71585?style=for-the-badge&logo=swiper&logoColor=white" />
-    <img src="https://img.shields.io/badge/Node.js-FF1493?style=for-the-badge&logo=node.js&logoColor=white" />
-    <img src="https://img.shields.io/badge/Express-FF69B4?style=for-the-badge&logo=express&logoColor=white" />
-    <img src="https://img.shields.io/badge/PostgreSQL-DB7093?style=for-the-badge&logo=postgresql&logoColor=white" />
-    <img src="https://img.shields.io/badge/Prisma-C71585?style=for-the-badge&logo=prisma&logoColor=white" />
-  </p>
-  <p><a href="https://charlotte-tilbury-clone.vercel.app"><b>💄 Live Site</b></a> &nbsp; | &nbsp; <a href="https://charlottetilburyclone.onrender.com/docs"><b>🦢 API Docs</b></a></p>
-</div>
+# GlowBag API
 
----
+Backend for a cosmetics online store (capstone project). Node.js, Express 5, TypeScript, PostgreSQL, Prisma 7, Zod 4, JWT, bcrypt, Vitest + supertest, Docker.
 
-<table align="center" width="100%" style="border: none;">
-<tr>
-<td width="50%" valign="top">
+**Live URL:** `https://<your-service>.onrender.com`  
+**API docs (Swagger UI):** `/docs`
 
-<h2 align="center" style="color: #ff1493; margin-top: 0;">🍒 English 🍒</h2>
+## Features
+- Auth: register / login (JWT), roles `USER` and `ADMIN`
+- Categories, products (pagination + filter + sort), cart, wishlist
+- Orders created from the cart inside one DB transaction
+- Coupons (percent / fixed), admin order management
+- Central error handler, one error format, Zod validation on every endpoint
 
-### <span style="color: #ff69b4;">🎀 About The Tea</span>
-This is a high-end, **<span style="color: #c71585;">Charlotte Tilbury-inspired</span>** full-stack web app: an elegant frontend with its own REST API. Giving absolute *luxury*, girlies! 💅✨💖
+## Data model
+`User`, `Category`, `Product`, `CartItem`, `WishlistItem`, `Coupon`, `Order`, `OrderItem`
+- one-to-many: Category → Product, User → Order, Order → OrderItem
+- many-to-many: User ↔ Product through `CartItem` and `WishlistItem`
 
-### <span style="color: #ff69b4;">🦢 Flawless Features</span>
-- 🪞 **<span style="color: #db7093;">Premium UI:</span>** Seamless sliders & buttery smooth animations.
-- 💄 **<span style="color: #db7093;">Categories:</span>** Elegantly structured makeup & skincare.
-- 💌 **<span style="color: #db7093;">Wishlist Magic:</span>** Save products via aesthetic pink hearts.
-- 🔐 **<span style="color: #db7093;">Accounts:</span>** JWT auth with `USER` and `ADMIN` roles.
-- 🛍️ **<span style="color: #db7093;">Shopping:</span>** Cart, orders, coupons, loyalty coins (payment is simulated).
-- ⚡ **<span style="color: #db7093;">Frontend:</span>** `React v19`, `Tailwind`, `Vite`, `Swiper`, `Axios`.
-- 🧁 **<span style="color: #db7093;">Backend:</span>** `Node.js`, `Express 5`, `TypeScript`, `PostgreSQL`, `Prisma 7`, `Zod`, `Vitest`, `Docker`.
-
-### <span style="color: #ff69b4;">💋 Let's Play</span>
-```bash
-git clone https://github.com/sadigzadeamina07/CharlotteTilburyClone.git
-cd CharlotteTilburyClone
-npm install          # Get ready... 💄
-npm run dev          # Slay! 💅
-```
-Backend (second terminal, see [Backend/README.md](./Backend/README.md)):
+## Run locally
 ```bash
 cd Backend
-cp .env.example .env # fill in values
+cp .env.example .env        # fill in values
 npm install
 npx prisma migrate dev
-npx prisma generate
-npm run dev          # http://localhost:4000
+npm run dev
 ```
-</td>
-<td width="50%" valign="top">
+Server: `http://localhost:4000`, docs: `http://localhost:4000/docs`.
 
-<h2 align="center" style="color: #ff1493; margin-top: 0;">🍓 Azərbaycan 🍓</h2>
-
-### <span style="color: #ff69b4;">🎀 Layihə Haqqında</span>
-Bu layihə **<span style="color: #c71585;">"Charlotte Tilbury"</span>** konseptli premium kosmetika e-ticarət saytıdır: estetik frontend və öz REST API-si. Qızlar üçün əsl lüks! 💅✨💖
-
-### <span style="color: #ff69b4;">🦢 Şirin Xüsusiyyətlər</span>
-- 🪞 **<span style="color: #db7093;">Premium UI:</span>** Yüksək keyfiyyət və axıcı animasiyalar.
-- 💄 **<span style="color: #db7093;">Bölmələr:</span>** Makiyaj, dəriyə qulluq üçün zərif dizayn.
-- 💌 **<span style="color: #db7093;">Wishlist:</span>** Şirin çəhrayı ürək butonlu seçilmişlər.
-- 🔐 **<span style="color: #db7093;">Hesab:</span>** JWT ilə giriş, `USER` və `ADMIN` rolları.
-- 🛍️ **<span style="color: #db7093;">Alış-veriş:</span>** Səbət, sifariş, kupon, loyallıq coin-ləri (ödəniş simulyasiyadır).
-- ⚡ **<span style="color: #db7093;">Frontend:</span>** `React v19`, `Tailwind`, `Vite`, `Swiper`, `Axios`.
-- 🧁 **<span style="color: #db7093;">Backend:</span>** `Node.js`, `Express 5`, `TypeScript`, `PostgreSQL`, `Prisma 7`, `Zod`, `Vitest`, `Docker`.
-
-### <span style="color: #ff69b4;">💋 Necə İşə Salmalı?</span>
-```bash
-git clone https://github.com/sadigzadeamina07/CharlotteTilburyClone.git
-cd CharlotteTilburyClone
-npm install          # Hazırlaşırıq... 💄
-npm run dev          # Və parla! 💅
-```
-Backend (ikinci terminal, bax [Backend/README.md](./Backend/README.md)):
+## Run with Docker Compose
 ```bash
 cd Backend
-cp .env.example .env # dəyərləri doldur
-npm install
-npx prisma migrate dev
-npx prisma generate
-npm run dev          # http://localhost:4000
+docker compose up --build
 ```
-</td>
-</tr>
-</table>
+Starts PostgreSQL and the API; migrations run automatically. API on `http://localhost:4000`.
 
----
+## Environment variables
+| Name | Description |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string |
+| `JWT_SECRET` | at least 16 characters |
+| `JWT_EXPIRES_IN` | for example `7d` |
+| `PORT` | default `4000` |
+| `CLIENT_URL` | allowed CORS origin |
 
-<div align="center">
-  <img src="https://i.pinimg.com/originals/d1/0c/da/d10cdac514bc1e0353ae079a5b0e0670.gif" width="300" style="border-radius: 12px; margin: 10px;" alt="makeup-aesthetic"/>
-  <img src="./public/diva.gif" width="300" style="border-radius: 12px; margin: 10px;" alt="luxury-makeup"/>
-  <h3 style="color: #ff1493; margin: 15px 0 5px 0;"><i>"Life is short, but your lashes shouldn't be!" 🎀</i></h3>
-  <p style="margin: 0;"><b style="color: #c71585;">Developed for absolute elegance and performance. 🦢🩰💖</b></p>
-</div>
+## Conventions
+- Money is always an integer in cents (32.00$ = 3200).
+- Single resource: `{ "data": ... }`
+- List: `{ "data": [...], "page": 1, "limit": 10, "total": 42 }`
+- Error: `{ "error": { "code": "NOT_FOUND", "message": "..." } }`
+
+## Endpoints
+| Method | Path | Access |
+|---|---|---|
+| POST | `/auth/register`, `/auth/login` | public |
+| GET / PATCH | `/auth/me` | user |
+| POST | `/auth/change-password` | user |
+| GET / POST | `/categories` | GET public, POST admin |
+| GET / POST | `/products` | GET public, POST admin |
+| GET / POST | `/cart` | user |
+| PATCH / DELETE | `/cart/:id` | owner |
+| GET / POST | `/wishlist` | user |
+| DELETE | `/wishlist/:id` | owner |
+| GET / POST | `/coupons` | admin |
+| POST / GET | `/orders` | user |
+| GET | `/orders/:id` | owner |
+| PATCH | `/orders/:id/cancel` | owner |
+| GET | `/admin/orders` | admin |
+| PATCH | `/admin/orders/:id/pay` | admin |
+| GET | `/health` | public |
+
+## Business rules
+- Password: 10+ characters, digit, upper and lower case letter, special character.
+- Cart: one row per (user, product); adding again increases the quantity.
+- Ownership: another user's resource always returns `404`.
+- Order creation (single transaction): reserves stock with `updateMany where stock >= quantity`, stores price and address snapshots, clears the cart. Any failure rolls everything back.
+- Shipping: free if subtotal >= 5000 cents, otherwise 599 cents.
+- Coupon: unknown `404`; inactive, expired or below minimum subtotal `422`; usage limit reached `409`. `PERCENT` is rounded down, `FIXED` never exceeds the subtotal.
+- Cancel: only `PENDING` orders; stock and coupon usage are restored. Paid or cancelled orders return `409`.
+
+## Tests
+```bash
+npm test
+```
+Integration tests use a separate database (`.env.test`).
+
+## Deploy (Render)
+`render.yaml` in the repository root defines the web service and the PostgreSQL database.
+1. Push the repository to GitHub.
+2. Render → New → Blueprint → select the repository.
+3. Set `CLIENT_URL` when asked. `JWT_SECRET` and `DATABASE_URL` are filled in automatically.
+4. Open `https://<service>.onrender.com/health` and `/docs`.
