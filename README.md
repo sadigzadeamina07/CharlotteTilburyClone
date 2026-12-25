@@ -1,3 +1,4 @@
+
 # GlowBag API
 
 Backend for a cosmetics online store (capstone project). Node.js, Express 5, TypeScript, PostgreSQL, Prisma 7, Zod 4, JWT, bcrypt, Vitest + supertest, Docker.
