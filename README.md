@@ -61,7 +61,6 @@
 - [Environment variables](#-environment-variables)
 - [Data model](#-data-model-er-diagram)
 - [Deployment](#-deployment)
-- [Azərbaycanca qısa icmal](#-azərbaycanca-qısa-icmal)
 
 ---
 
@@ -93,7 +92,7 @@ Browser (React + Vite)  ──►  Express API  ──►  Prisma  ──►  Po
 - 🏠 **Address book**: default address, max 10, usable at checkout via `addressId`
 - 🌸 **Beauty profile**: skin type, undertone, shade, concerns
 - 🖼️ **Product image upload**: JPEG / PNG / WebP, max 2 MB
-- 🛡️ **Rate limit** on login: 10 attempts per 15 minutes
+- 🛡️ **Rate limit** on register, login and change password: 10 attempts per 15 minutes each
 - 📚 **OpenAPI / Swagger UI** at `/docs`
 - ✅ **90 tests** (Vitest + Supertest), including database integration tests
 
@@ -157,7 +156,7 @@ The API runs on `http://localhost:4000` and Swagger UI on `http://localhost:4000
 
 ## 🐳 Run with Docker
 
-Docker Desktop must be running.
+Docker Desktop must be running. Add `DB_PASSWORD` and `JWT_SECRET` to `Backend/.env` first.
 
 ```bash
 cd Backend
@@ -191,7 +190,7 @@ npm test
 | Coupons | admin only, duplicates, limits |
 | Loyalty | earn, redeem, refund, tiers, free shipping |
 | Addresses & beauty profile | defaults, limits, validation, ownership |
-| Rate limit | login throttling |
+| Rate limit | request throttling |
 
 ---
 
@@ -239,7 +238,10 @@ Base URL: `https://charlottetilburyclone.onrender.com`. Full interactive documen
 | GET | `/orders/:id` | user | One order |
 | POST | `/orders/:id/pay` | user | Pay a `PENDING` order |
 | POST | `/orders/:id/cancel` | user | Cancel a `PENDING` order |
+| GET | `/coupons/preview?code=` | user | Check a coupon against the cart |
 | POST / GET | `/coupons` | admin | Create / list coupons |
+| GET | `/admin/orders` | admin | List all orders |
+| PATCH | `/admin/orders/:id/pay` | admin | Mark an order as paid |
 </details>
 
 <details open>
@@ -273,7 +275,7 @@ Base URL: `https://charlottetilburyclone.onrender.com`. Full interactive documen
    ```
 5. `POST /orders/:id/pay` and watch your coins grow at `GET /loyalty` 🪙
 
-> Password rule: at least 10 characters and one special character.
+> Password rule: at least 10 characters with a digit, an uppercase letter, a lowercase letter and a special character.
 
 ---
 
@@ -291,6 +293,7 @@ Base URL: `https://charlottetilburyclone.onrender.com`. Full interactive documen
 | **Tiers** | Based on paid orders in the last 365 days: `SILVER` ≥ `$150`, `ROSE_GOLD` ≥ `$400` |
 | **Addresses** | First address becomes default; max 10; deleting the default promotes another |
 | **Ownership** | Someone else's cart item, order or address → `404` |
+| **Payment** | Simulated: no real payment provider |
 | **Order status** | `PENDING → PAID` or `CANCELLED`; conditional `updateMany` rejects double pay / cancel (`409`) |
 | **Money** | Always integer cents (`32.00$ = 3200`) |
 
@@ -305,12 +308,12 @@ Base URL: `https://charlottetilburyclone.onrender.com`. Full interactive documen
 | Status | Typical code | When |
 |---|---|---|
 | 400 | `VALIDATION_ERROR`, `INVALID_COIN_AMOUNT` | Invalid input (Zod) |
-| 401 | `INVALID_CREDENTIALS` | Wrong login, missing or invalid token |
-| 403 | `FORBIDDEN` | Not enough permissions (admin only) |
+| 401 | `INVALID_CREDENTIALS`, `UNAUTHORIZED` | Wrong login, missing or invalid token |
+| 403 | `Forbidden` | Not enough permissions (admin only) |
 | 404 | `NOT_FOUND`, `COUPON_NOT_FOUND` | Missing resource or someone else's |
-| 409 | `EMAIL_TAKEN`, `INSUFFICIENT_STOCK`, `ORDER_NOT_PAYABLE`, `PRODUCT_IN_USE` | Conflicts |
+| 409 | `EMAIL_TAKEN`, `CATEGORY_EXISTS`, `CATEGORY_NOT_EMPTY`, `INSUFFICIENT_STOCK`, `ORDER_NOT_PAYABLE`, `PRODUCT_IN_USE` | Conflicts |
 | 422 | `CART_EMPTY`, `PRODUCT_UNAVAILABLE`, `INSUFFICIENT_COINS`, `COUPON_*` | Business rule broken |
-| 429 | `RATE_LIMITED` | Too many login attempts |
+| 429 | `RATE_LIMITED` | Too many auth attempts |
 | 503 | - | `/health` cannot reach the database |
 
 ---
@@ -326,6 +329,7 @@ Base URL: `https://charlottetilburyclone.onrender.com`. Full interactive documen
 | `CLIENT_URL` | Allowed CORS origin in production (default `http://localhost:5173`) |
 | `NODE_ENV` | `development`, `test` or `production` |
 | `MAIL_USER`, `MAIL_PASS` | *(optional)* Gmail credentials for sign-in emails; skipped in tests |
+| `DB_PASSWORD` | *(Docker Compose only)* PostgreSQL password |
 | `VITE_API_URL` | *(frontend)* Base URL of the API |
 
 > 🔒 Never commit `.env` files. Only `.env.example` (without real values) belongs in the repository.
@@ -431,7 +435,7 @@ erDiagram
     enum skinType
     enum undertone
     enum shade
-    string concerns
+    string[] concerns
   }
   LoyaltyTransaction {
     int id PK
@@ -461,20 +465,6 @@ $env:DATABASE_URL = "<External Database URL>"
 npx tsx prisma/seed.ts
 Remove-Item Env:DATABASE_URL
 ```
-
----
-
-## 🇦🇿 Azərbaycanca qısa icmal
-
-**Charlotte Tilbury Clone** Charlotte Tilbury konseptindən ilhamlanan kosmetika e-ticarət layihəsidir: **React** vitrini və **Node.js + TypeScript + Prisma + PostgreSQL** REST API-si.
-
-- 🔐 JWT ilə giriş, `USER` / `ADMIN` rolları
-- 🛒 Səbət, istək siyahısı, tranzaksiya ilə sifariş (stok və qiymət snapshot-u)
-- 🎟️ Kuponlar, 🪙 sadiqlik coinləri və səviyyələri (`SILVER`, `ROSE_GOLD`)
-- 🏠 Ünvan kitabçası, 🌸 gözəllik profili, 🖼️ məhsul şəkli yükləmə
-- 📖 Swagger sənədləri, 🐳 Docker Compose, ✅ 90 test, ☁️ Vercel + Render
-
-Lokal işə salmaq: yuxarıdakı **[Quick start](#-quick-start)** bölməsinə bax.
 
 ---
 
